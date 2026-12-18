@@ -32,8 +32,9 @@ def in_place_of_others(game: Game, functions: tuple[int, int, int], argument: in
     The argument is the one its start function takes."""
     start, update, close = functions
     redirects = {
-        OTHERS_START: 0xE3A00000 | argument,  # mov r0, #argument
+        OTHERS_START: 0xE59F0000,  # ldr r0, argument
         OTHERS_START + 4: branch(OTHERS_START + 4, start),
+        OTHERS_START + 8: argument,
         OTHERS_UPDATE: branch(OTHERS_UPDATE, update),
         OTHERS_CLOSE: branch(OTHERS_CLOSE, close),
     }

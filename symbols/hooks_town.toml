@@ -39,3 +39,35 @@ address = 0x02043DFC
 expect = 0xEBFFFE16
 kind = "call"
 target = "UpdateMailboxMenu"
+
+[[hook]]
+purpose = "Menu of a Pokémon in a Friend Area: whether a farewell takes a last question"
+module = "arm9"
+address = 0x02037DFC
+expect = 0xE5D00004
+kind = "call"
+target = "GetFarewellOrigin"
+
+[[hook]]
+purpose = "Menu of a Pokémon in a Friend Area: the last question before a farewell"
+module = "arm9"
+address = 0x0203891C
+expect = 0xEBFF9377
+kind = "call"
+target = "AskLastFarewellQuestion"
+
+[[hook]]
+purpose = "Team menu: whether a farewell takes a last question"
+module = "arm9"
+address = 0x02039618
+expect = 0xE5D00004
+kind = "call"
+target = "GetFarewellOrigin"
+
+[[hook]]
+purpose = "Team menu: the last question before a farewell"
+module = "arm9"
+address = 0x0203A108
+expect = 0xEBFF8D7C
+kind = "call"
+target = "AskLastFarewellQuestion"

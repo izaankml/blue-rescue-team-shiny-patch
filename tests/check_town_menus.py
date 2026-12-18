@@ -1,4 +1,4 @@
-"""Checks Change Base in the mailbox and Rename in the friend list."""
+"""Checks Change Base in the mailbox, Rename in the friend list, and the questions before a farewell."""
 
 from checks import check, finish
 from game import FLAG_EXISTS, PATCHED_ROM, POKEMON_SIZE, PROJECT, ROSTER_POINTER, SPECIES_OFFSET, Game, patch_symbols
@@ -34,11 +34,24 @@ NAME_SIZE = 10
 PIDGEY = 16
 RECRUIT_SLOT = 20
 LEADER_OFFSET = 2
+JOINED_AT_OFFSET = 4
+FLAG_ON_TEAM = 2
+
+# The menu of a Pokémon in a Friend Area, which starts with the Pokémon, and the town menu's Team entry
+AREA_MENU_POINTER, AREA_MENU_ITEMS_OFFSET = 0x020EAE3C, 0x14C
+AREA_MENU_FUNCTIONS = (0x02038E30, 0x02038D24, 0x02038CDC)
+TEAM_MENU_POINTER, TEAM_MENU_ITEMS_OFFSET = 0x020EAE40, 0x100
+TEAM_MENU_FUNCTIONS = (0x0203A418, 0x0203A32C, 0x0203A2F8)
+OPEN_MENU_DIALOGUE = 0x0201D700
+LATIAS, LATIOS = 408, 409
+THUNDERWAVE_CAVE, POKEMON_SQUARE = 1, 69
+NEVER_AGAIN = "You will never be able to get another one"
+TWIN_AS_WELL = "unless its twin is also released."
 
 
-def read_text(game: Game, address: int) -> str:
+def read_text(game: Game, address: int, longest: int = 40) -> str:
     text = bytearray()
-    while len(text) < 40 and (byte := game.read_u8(address + len(text))) != 0:
+    while len(text) < longest and (byte := game.read_u8(address + len(text))) != 0:
         text.append(byte)
     return text.decode("latin-1")
 
@@ -182,6 +195,92 @@ def check_rename_on_team(game: Game) -> None:
         check("the team's own list has no Rename, as in the original game", "Summary" in items and "Rename" not in items)
 
 
+def choose(game: Game, items_address: int, text: str) -> None:
+    """Moves from the first entry of the open menu to another one and accepts it."""
+    for _ in range(list(menu_items(game, items_address)).index(text)):
+        game.press("DOWN", hold=4, settle=20)
+    game.press("A", hold=4, settle=100)
+
+
+def say_farewell(game: Game, items_address: int, picture: str | None = None) -> list[str]:
+    """Says farewell in the open menu, answers Yes to every question, and returns the questions."""
+    questions: list[str] = []
+    memory = game.emulator.memory
+
+    def note_question(_address: int, _size: int) -> None:
+        text = read_text(game, memory.register_arm9.r0, 200)
+        # The same function shows the message that the Pokémon left.
+        if text.endswith("?"):
+            questions.append(text)
+
+    memory.register_exec(OPEN_MENU_DIALOGUE, note_question)
+    choose(game, items_address, "Say Farewell")
+    answered = 0
+    while answered < len(questions):
+        # Past the first page. The answer starts on No.
+        game.press("A", hold=4, settle=200)
+        if picture is not None and answered == 1:
+            game.screenshot(SHOTS / picture)
+        game.press("UP", hold=4, settle=20)
+        game.press("A", hold=4, settle=100)
+        answered += 1
+    memory.register_exec(OPEN_MENU_DIALOGUE, None)
+    return questions
+
+
+def farewell_in_area(game: Game, species: int, joined_at: int, picture: str | None = None) -> tuple[list[str], bool]:
+    """Adds a Pokémon and says farewell to it in its Friend Area. Returns the questions and whether it left."""
+    recruit = add_recruit(game, RECRUIT_SLOT, species)
+    game.write_u8(recruit + JOINED_AT_OFFSET, joined_at)
+    with in_place_of_others(game, AREA_MENU_FUNCTIONS, recruit):
+        questions = say_farewell(game, game.read_u32(AREA_MENU_POINTER) + AREA_MENU_ITEMS_OFFSET, picture)
+        # The Pokémon leaves after one more message.
+        for _ in range(5):
+            if not game.read_u16(recruit) & FLAG_EXISTS:
+                break
+            game.press("A", hold=4, settle=100)
+    return questions, not game.read_u16(recruit) & FLAG_EXISTS
+
+
+def check_farewell(game: Game) -> None:
+    for name, species in (("Latias", LATIAS), ("Latios", LATIOS)):
+        questions, has_left = farewell_in_area(game, species, POKEMON_SQUARE, f"check_town_menus_{name.lower()}.png")
+        check(
+            f"a farewell to {name} says that its twin has to leave too",
+            len(questions) == 2 and TWIN_AS_WELL in questions[1] and NEVER_AGAIN not in questions[1] and has_left,
+        )
+    questions, has_left = farewell_in_area(game, LATIOS, THUNDERWAVE_CAVE)
+    check("so does one to a twin from the rematch", len(questions) == 2 and TWIN_AS_WELL in questions[1] and has_left)
+    questions, has_left = farewell_in_area(game, PIDGEY, POKEMON_SQUARE)
+    check(
+        "others that join only through the story keep the original question",
+        len(questions) == 2 and NEVER_AGAIN in questions[1] and has_left,
+    )
+    questions, has_left = farewell_in_area(game, PIDGEY, THUNDERWAVE_CAVE)
+    check("a Pokémon from a dungeon leaves after one question", len(questions) == 1 and has_left)
+
+
+def check_farewell_on_team(game: Game) -> None:
+    recruit = add_recruit(game, RECRUIT_SLOT, LATIOS)
+    game.write_u16(recruit, FLAG_EXISTS | FLAG_ON_TEAM)
+    game.write_u8(recruit + JOINED_AT_OFFSET, POKEMON_SQUARE)
+    with in_place_of_others(game, TEAM_MENU_FUNCTIONS):
+        # Past the hero and the partner
+        for key in ("DOWN", "DOWN", "A"):
+            game.press(key, hold=4, settle=60)
+        items_address = game.read_u32(TEAM_MENU_POINTER) + TEAM_MENU_ITEMS_OFFSET
+        choose(game, items_address, "Stand By")
+        for _ in range(5):
+            if "Say Farewell" in menu_items(game, items_address):
+                break
+            game.press("A", hold=4, settle=60)
+        questions = say_farewell(game, items_address, "check_town_menus_team_farewell.png")
+    check(
+        "the Team menu says so too, once the twin stands by",
+        len(questions) == 2 and TWIN_AS_WELL in questions[1] and not game.read_u16(recruit) & FLAG_EXISTS,
+    )
+
+
 def main() -> None:
     game = Game(PATCHED_ROM)
     game.start_first_dungeon()
@@ -200,6 +299,8 @@ def main() -> None:
         check_mailbox_elsewhere,
         check_rename,
         check_rename_on_team,
+        check_farewell,
+        check_farewell_on_team,
     ):
         game.emulator.savestate.load_file(str(STATE))
         game.run(10)

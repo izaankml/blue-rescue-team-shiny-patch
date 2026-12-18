@@ -186,6 +186,13 @@ int32_t GetTappedZone(MenuInput *menu, const TapZone *zones);
 void GetTouchPosition(Position *position);
 void PlayMenuSoundEffect(int32_t sound);
 
+void OpenMenuDialogue(
+    const char *text, int32_t unk1, int32_t defaultAction, const MenuItem *items, const uint16_t *disabledItems,
+    int32_t unk5, int32_t unk6, const void *portrait, uint16_t flags
+);
+// Returns 0 once the player has answered.
+int32_t UpdateMenuDialogue(int32_t *chosenAction);
+
 void StartNumberInput(NumberInput *input);
 uint32_t UpdateNumberInput(NumberInput *input);
 void DrawNumberInput(NumberInput *input);

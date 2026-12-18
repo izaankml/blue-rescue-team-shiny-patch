@@ -7,6 +7,9 @@
 #include "dungeon.h"
 #include "roster.h"
 
+#define SPECIES_LATIAS 408
+#define SPECIES_LATIOS 409
+
 // One boss room's scenes: for the first attempt, later attempts, and after the story, with the story flags between them
 typedef struct FixedRoomCutscenes
 {
