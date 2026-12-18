@@ -1,0 +1,41 @@
+# Changes to the menus in town and in Friend Areas.
+
+[[hook]]
+purpose = "Friend list: the Name entry is not only for Shedinja"
+module = "arm9"
+address = 0x02036DF0
+expect = 0x1A00000D
+kind = "word"
+value = 0xE1A00000
+
+[[hook]]
+purpose = "Friend list: choose who gets the Name entry"
+module = "arm9"
+address = 0x02036DF8
+expect = 0xEB009150
+kind = "call"
+target = "CanRenameFriend"
+
+[[hook]]
+purpose = "Friend list: the Name entry says Rename"
+module = "arm9"
+address = 0x02036F54
+expect = 0x020AAF58
+kind = "word"
+value = "gRenameEntryText"
+
+[[hook]]
+purpose = "Mailbox: list Change Base below the game's entries"
+module = "arm9"
+address = 0x02043C24
+expect = 0xEBFFFF31
+kind = "call"
+target = "ListMailboxEntriesWithBase"
+
+[[hook]]
+purpose = "Mailbox: run the list of bases"
+module = "arm9"
+address = 0x02043DFC
+expect = 0xEBFFFE16
+kind = "call"
+target = "UpdateMailboxMenu"

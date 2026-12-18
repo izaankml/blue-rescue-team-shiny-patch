@@ -6,33 +6,18 @@ Writes the savestate that check_soft_reset.py loads.
 from checks import check, finish
 from game import DEFAULT_SETTINGS as DEFAULTS
 from game import PATCHED_ROM, PROJECT, Game, free_memory, patch_symbols
+from town import OTHERS_START, branch, close_town_menu, in_place_of_others
 
-TOWN_MENU_POINTER = 0x020EADC8
 RECRUITS_POINTER = 0x020EAF94
 RECRUIT_SIZE = 64
 RECRUIT_COUNT = 413
 RECRUIT_EXISTS_ON_TEAM = 3
 RECRUIT_ON_TEAM = 2
 
-# The town's Others menu and Wigglytuff's shop are run through the same three functions each.
-OTHERS_START, OTHERS_UPDATE, OTHERS_CLOSE = 0x0202B3D4, 0x0202B358, 0x0202B324
-SHOP_START, SHOP_UPDATE, SHOP_CLOSE = 0x020323A0, 0x020322C4, 0x02032280
+SHOP_FUNCTIONS = (0x020323A0, 0x020322C4, 0x02032280)
 
 CHANGED = (3, 2, 0, 0, 1, 0, 1, 100, 8192, 1)
 STATE = PROJECT / "build" / "check_settings_town.dst"
-
-
-def branch(source: int, target: int) -> int:
-    return 0xEA000000 | (((target - source - 8) >> 2) & 0xFFFFFF)
-
-
-def close_town_menu(game: Game) -> None:
-    """Presses B until the main menu is gone. One more press would open it again."""
-    for _ in range(30):
-        if game.read_u32(TOWN_MENU_POINTER) == 0:
-            return
-        game.press("B", hold=4, settle=60)
-    raise RuntimeError("the town menu did not close")
 
 
 def check_town_menu(game: Game) -> None:
@@ -44,25 +29,11 @@ def check_town_menu(game: Game) -> None:
 
 
 def check_shop(game: Game) -> None:
-    """Points the Others menu's functions at the shop's, so the shop opens without reaching it in the story."""
-    redirects = {
-        OTHERS_START: 0xE3A00000,  # mov r0, #0
-        OTHERS_START + 4: branch(OTHERS_START + 4, SHOP_START),
-        OTHERS_UPDATE: branch(OTHERS_UPDATE, SHOP_UPDATE),
-        OTHERS_CLOSE: branch(OTHERS_CLOSE, SHOP_CLOSE),
-    }
-    originals = {address: game.read_u32(address) for address in redirects}
-    for address, word in redirects.items():
-        game.write_u32(address, word)
-    for key in ("X", "UP", "A"):
-        game.press(key, hold=4, settle=60)
-    game.run(200)
-    for key in ("DOWN", "DOWN", "A", "DOWN", "RIGHT"):
-        game.press(key, hold=4, settle=40)
-    check("Wigglytuff's shop: the settings open below Buy and Check", game.settings()[2] == 0)
-    close_town_menu(game)
-    for address, word in originals.items():
-        game.write_u32(address, word)
+    with in_place_of_others(game, SHOP_FUNCTIONS):
+        game.run(200)
+        for key in ("DOWN", "DOWN", "A", "DOWN", "RIGHT"):
+            game.press(key, hold=4, settle=40)
+        check("Wigglytuff's shop: the settings open below Buy and Check", game.settings()[2] == 0)
     game.write_settings(DEFAULTS)
 
 

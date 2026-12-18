@@ -38,6 +38,8 @@ Saves from the original game load with the default settings. Keep a backup of yo
 - Pick any Pokémon as your hero and partner, or take the personality quiz.
 - TMs and held items have colors on the floor and in the bag.
 - Jirachi can turn your hero and partner shiny.
+- Rename any friend from the friend list, as often as you like.
+- Change Base: once your team base is finished, its mailbox lets you pick any of the 16 base designs.
 - Persistent party: your first two allies stay with you from day to day.
 - No wind wait: waiting with A+B stops once something is stirring, so the wind does not blow you out of the dungeon.
 - Dungeon speed is Fast by default on a new game.

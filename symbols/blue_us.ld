@@ -88,6 +88,16 @@ ListFriendAreaShopEntries       = 0x02031818;
 SetFriendAreaShopState          = 0x02032258;
 gFriendAreaShop                 = 0x020EAE04;
 
+/* Friend list */
+HasSpeciesName                  = 0x0205B340;
+gFriendListMenu                 = 0x020EAE38;
+
+/* Mailbox */
+HandleMailboxMenu               = 0x0204365C;
+ListMailboxEntries              = 0x020438F0;
+SetMailboxState                 = 0x02043D44;
+gMailbox                        = 0x020EAE8C;
+
 /* Team */
 ListTeamMembers                 = 0x0205B5D8;
 SendHomeAllButLeader            = 0x0205B80C;

@@ -21,11 +21,11 @@ from game import (
     POKEMON_SIZE,
     PROJECT,
     ROSTER_POINTER,
-    SCENARIO_MAIN,
     SPECIES_OFFSET,
     Game,
     patch_symbols,
 )
+from town import continue_on_map
 
 STATE = PROJECT / "build" / "check_extra_roster_spot.dst"
 SHOTS = PROJECT / "build" / "shots"
@@ -46,9 +46,7 @@ FRIEND_AREA_OF_INDEX = 0x02061A60
 GET_FRIEND_AREA = 0x0205AEFC
 GET_FRIEND_AREA_CAPACITY = 0x0206173C
 GET_FRIEND_AREA_CAPACITY_SHOWN = 0x02061628
-GROUND_ENTER_READ = 0x0206C52C  # The map the town starts on is in r0 here.
 LOAD_POKEMON_SPRITE = 0x021804BC
-AFTER_THE_STORY = 28
 FRIGID_CAVERN_PLACES = 0x02166A44
 FRIGID_CAVERN_WALK_AREAS = 0x0216690C
 FRIGID_CAVERN_PLACE_COUNT = 0x02166674
@@ -163,27 +161,14 @@ def check_map(game: Game) -> None:
     memory = game.emulator.memory
     registers = memory.register_arm9
 
-    def enter_frigid_cavern(_address: int, _size: int) -> None:
-        # Past the story, a continued game starts on the map that GROUND_ENTER names.
-        registers.r0 = FRIGID_CAVERN_MAP
-        game.write_u8(SCENARIO_MAIN, AFTER_THE_STORY)
+    def take_off_team() -> None:
         entry = roster_entry(game, EXTRA_INDEX)
         game.write_u16(entry, game.read_u16(entry) & ~FLAG_ON_TEAM)
-        memory.register_exec(GROUND_ENTER_READ, None)
+        memory.register_exec(
+            SYMBOLS["FriendAreaPlaceRosterIndex"], lambda _address, _size: places.append((registers.r1, registers.r4)),
+        )
 
-    game.emulator.reset()
-    game.run(1000)
-    for _ in range(20):
-        if game.in_main_menu():
-            break
-        game.press("A", hold=4, settle=60)
-    # The title screen starts maps of its own, so the map is changed only once Continue is chosen.
-    memory.register_exec(GROUND_ENTER_READ, enter_frigid_cavern)
-    memory.register_exec(SYMBOLS["FriendAreaPlaceRosterIndex"], lambda _address, _size: places.append((registers.r1, registers.r4)))
-    # The question whether to resume starts on No.
-    for key in ("A", "UP", "A"):
-        game.press(key, hold=4, settle=60)
-    game.run(300)
+    continue_on_map(game, FRIGID_CAVERN_MAP, take_off_team)
     memory.register_exec(SYMBOLS["FriendAreaPlaceRosterIndex"], None)
     game.screenshot(SHOTS / "check_extra_roster_spot_map.png")
     check("the save continues in Frigid Cavern", game.read_u32(FRIGID_CAVERN_PLACE_COUNT) == 8)
