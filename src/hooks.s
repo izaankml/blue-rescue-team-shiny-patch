@@ -79,7 +79,10 @@ TacticLabelHook:
 MoveShortcutsHook:
     push    {r4, lr}
     mov     r0, r8
-    bl      UpdateMoveShortcuts
+    bl      UpdateAutoPilot
+    cmp     r0, #0
+    moveq   r0, r8
+    bleq    UpdateMoveShortcuts
     pop     {r4, lr}
     cmp     r0, #1
     ldreq   pc, =InputLoopNextFrame
@@ -87,6 +90,18 @@ MoveShortcutsHook:
     ldr     r0, =gRealInputs
     bx      lr
     .pool
+
+@ Replaces "mov r0, r4" where the leader steps on an item. Auto-pilot leaves items on the floor.
+    .global StepOnItemHook
+    .type StepOnItemHook, %function
+StepOnItemHook:
+    push    {r3, lr}
+    bl      IsAutoPilotOn
+    cmp     r0, #0
+    pop     {r3, lr}
+    popne   {r4, r5, r6, r7, r8, pc}
+    mov     r0, r4
+    bx      lr
 
 @ Replaces "mov r0, r5" at the end of spawning a wild Pokémon, which keeps it in r5 and what it was spawned from in r7.
     .global WildSpawnHook

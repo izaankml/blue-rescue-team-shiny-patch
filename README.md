@@ -26,6 +26,7 @@ Saves from the original game load with the default settings. Keep a backup of yo
 **Team control**
 - In Manual, you choose every action for every team member. Press START in a dungeon to switch between Auto and Manual.
 - Hold L to see a member's moves, and press A, B, X, or Y to use one at once.
+- Auto-pilot: press R+A in a dungeon, and the leader explores the floor, fights what stands in the way, and takes the stairs. Any button except R, or a touch, stops it. It leaves items on the floor and stops by itself when the leader is hungry.
 
 **Recruiting**
 - Every Pokémon can be recruited, including those that were only in Red Rescue Team, and Munchlax.
@@ -52,6 +53,7 @@ The settings are in the Shiny Patch+ menu. It opens at the start of a new game, 
 |---|---|
 | START, or L+START with GBA controls | Switch team control between Auto and Manual, in a dungeon |
 | L+A, L+B, L+X, L+Y | Use a move, in a dungeon |
+| R+A | Turn auto-pilot on, in a dungeon. B stops it |
 | B+Y | Show the message log. The original game uses L+B |
 | A+B+START+SELECT | Restart the game without saving |
 
@@ -61,6 +63,7 @@ The settings are in the Shiny Patch+ menu. It opens at the start of a new game, 
 - Most story bosses are never shiny in their first fight. Mewtwo can be, and can join the first time you beat it.
 - A normal Pokémon joins only if you have its Friend Area with a free place. A shiny that joins a full Friend Area lets you choose who leaves.
 - In Manual, allies set off hidden traps, as the leader does.
+- While auto-pilot is on, the other members act by themselves, even in Manual.
 - Portraits keep their normal colors.
 
 ## Build it yourself

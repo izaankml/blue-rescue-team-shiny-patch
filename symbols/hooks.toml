@@ -274,12 +274,68 @@ kind = "call"
 target = "FinishTeamPanels"
 
 [[hook]]
-purpose = "Move shortcuts, before the input loop reads any other button"
+purpose = "Auto-pilot and move shortcuts, before the input loop reads any other button"
 module = "overlay1"
 address = 0x0216F1CC
 expect = 0xE59F0BDC
 kind = "call"
 target = "MoveShortcutsHook"
+
+[[hook]]
+purpose = "Auto-pilot: choose each step anew in place of carrying on a dash"
+module = "overlay1"
+address = 0x0216F038
+expect = 0xEBFFFC79
+kind = "call"
+target = "KeepsDashing"
+
+[[hook]]
+purpose = "Auto-pilot: take the stairs without asking"
+module = "overlay1"
+address = 0x0216EE74
+expect = 0xEB002402
+kind = "call"
+target = "AskOrTakeStairs"
+
+[[hook]]
+purpose = "Auto-pilot: know when a question is open"
+module = "overlay1"
+address = 0x0215C7FC
+expect = 0xEBFB03AE
+kind = "call"
+target = "UpdateDungeonDialogue"
+
+[[hook]]
+purpose = "Auto-pilot: know when an event message is open"
+module = "overlay1"
+address = 0x0215C94C
+expect = 0xEBFB035A
+kind = "call"
+target = "UpdateDungeonDialogue"
+
+[[hook]]
+purpose = "Auto-pilot: know when a scene's dialogue is open"
+module = "overlay1"
+address = 0x0215CC90
+expect = 0xEBFB0289
+kind = "call"
+target = "UpdateDungeonDialogue"
+
+[[hook]]
+purpose = "Auto-pilot: know when a message is open"
+module = "overlay1"
+address = 0x0215CEA8
+expect = 0xEBFB0203
+kind = "call"
+target = "UpdateDungeonDialogue"
+
+[[hook]]
+purpose = "Auto-pilot: leave items on the floor"
+module = "overlay1"
+address = 0x0216DF00
+expect = 0xE1A00004
+kind = "call"
+target = "StepOnItemHook"
 
 [[hook]]
 purpose = "Message log: hold B in place of L"

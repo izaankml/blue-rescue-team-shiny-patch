@@ -2,6 +2,7 @@
 // Explorers of Sky: each member becomes the leader while the player picks its
 // action, and the first member is the leader again while that action runs.
 
+#include "auto_pilot.h"
 #include "dungeon_menu.h"
 #include "move_shortcuts.h"
 #include "settings.h"
@@ -83,6 +84,12 @@ static uint32_t GetTeamSlotBit(const Entity *entity)
     return 0;
 }
 
+// Auto-pilot moves the leader only, so the other members act by themselves while it is on.
+bool IsTeamControlManual(void)
+{
+    return gSettings.teamControlManual && !IsAutoPilotOn();
+}
+
 bool IsFirstMemberWaiting(void)
 {
     return sFirstMember != NULL;
@@ -115,14 +122,13 @@ bool RunFirstMemberTurn(bool resuming)
 {
     Entity *leader = GetLeader();
 
-    if (gSettings.teamControlManual && leader != NULL && HasTurnNow(leader) && TakeSkippedTurn(leader)) {
+    if (IsTeamControlManual() && leader != NULL && HasTurnNow(leader) && TakeSkippedTurn(leader)) {
         return false;
     }
     return RunLeaderTurn(resuming);
 }
 
-// A tapped destination belongs to the member that was being controlled.
-static void ForgetTappedDestination(void)
+void ForgetTappedDestination(void)
 {
     gDungeon->tappedPosX = -1;
     gDungeon->tappedPosY = -1;
@@ -130,6 +136,7 @@ static void ForgetTappedDestination(void)
 
 static void RunControlledTurn(Entity *ally)
 {
+    // A tapped destination belongs to the member that was being controlled.
     ForgetTappedDestination();
     // An ally joins a dash only if it already faces the way the dash goes.
     if (gDungeon->isDashing && ally->info->action.direction != sFirstMember->info->action.direction) {
@@ -151,7 +158,7 @@ static void RunControlledTurn(Entity *ally)
 void RunTeamTurns(void)
 {
     sChosenSteps = 0;
-    if (!gSettings.teamControlManual) {
+    if (!IsTeamControlManual()) {
         RunAllyTurns();
         return;
     }
@@ -188,7 +195,7 @@ void ApplyTurnStartEffects(Entity *entity)
 // the fastest Pokémon, which in Manual would give the members before it extra turns.
 void RestartRoundsAfterSpeedBoost(void)
 {
-    if (!gSettings.teamControlManual) {
+    if (!IsTeamControlManual()) {
         gDungeon->fractionalTurn = 0;
     }
 }
@@ -212,9 +219,10 @@ bool ExecuteControlledAction(Entity *entity)
         sChosenSteps &= ~slotBit;
     }
     // The next member's turn can start before the B of a dash is released.
-    if (gSettings.teamControlManual && entity->info->action.id == ACTION_WALK) {
+    if (IsTeamControlManual() && entity->info->action.id == ACTION_WALK) {
         IgnoreReleaseOfDashB();
     }
+    FinishAutoPilotChoice();
     actAgain = ExecuteEntityDungeonAction(entity);
     ResumeAllyLeadership(ally);
     return actAgain;
@@ -222,7 +230,7 @@ bool ExecuteControlledAction(Entity *entity)
 
 bool KeepsFacing(const Entity *entity)
 {
-    return entity->info->isTeamLeader || (gSettings.teamControlManual && !entity->info->isNotTeamMember);
+    return entity->info->isTeamLeader || (IsTeamControlManual() && !entity->info->isNotTeamMember);
 }
 
 void FaceTargetAfterWaiting(Entity *entity, int32_t direction)
@@ -241,7 +249,7 @@ bool IsTrapActiveFor(const Entity *trap, const Entity *entity)
 // Whether a Pokémon still gets its next turn after an item was given to it or taken from it.
 bool KeepsNextTurn(const Entity *actor, const Entity *recipient)
 {
-    return gSettings.teamControlManual ? actor == recipient : recipient->info->isTeamLeader;
+    return IsTeamControlManual() ? actor == recipient : recipient->info->isTeamLeader;
 }
 
 bool ChoosesOwnDirection(const Entity *entity)
@@ -252,19 +260,19 @@ bool ChoosesOwnDirection(const Entity *entity)
 // The camera centers on every member that acts or is attacked in Manual, even one already in view.
 bool IsInViewWithoutCamera(Entity *entity)
 {
-    return !gSettings.teamControlManual && ShouldDisplayEntity(entity);
+    return !IsTeamControlManual() && ShouldDisplayEntity(entity);
 }
 
 void SetGuestMovesUnusable(int32_t action)
 {
-    if (!gSettings.teamControlManual) {
+    if (!IsTeamControlManual()) {
         SetActionUnusableInDungeonSubMenu(action);
     }
 }
 
 void FinishTeamSubMenu(void)
 {
-    if (gSettings.teamControlManual) {
+    if (IsTeamControlManual()) {
         SetActionUnusableInDungeonSubMenu(TEAM_ACTION_FAREWELL);
         SetActionUnusableInDungeonSubMenu(TEAM_ACTION_CHANGE_LEADER);
         SetActionUnusableInDungeonSubMenu(TEAM_ACTION_TACTICS);

@@ -1,6 +1,7 @@
 // Restarts the game when A, B, START, and SELECT are held together. The ARM7 side is the game's
 // own reset routine, and this is the ARM9 side of the same exchange.
 
+#include "auto_pilot.h"
 #include "dungeon.h"
 #include "soft_reset.h"
 
@@ -94,6 +95,7 @@ uint32_t WriteCardBackupSafely(uint32_t address, const void *src, uint32_t size)
 void UpdateInputAndCheckReset(void)
 {
     UpdateInput();
+    WatchForAutoPilotStop();
     if ((RELEASED_KEYS & RESET_BUTTONS) != 0) {
         sConfirmFrames = 0;
         sButtonsWereReleased = true;

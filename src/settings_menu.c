@@ -50,7 +50,7 @@ enum SettingsRow
 #define INFO_WINDOW_WIDTH 26
 #define INFO_WINDOW_HEIGHT 17
 #define INFO_FIRST_LINE_Y 17
-#define INFO_ITEM_HEIGHT 44
+#define INFO_ITEM_HEIGHT 29
 
 _Static_assert(INFO_WINDOW_WIDTH * INFO_WINDOW_HEIGHT <= MAX_WINDOW_TILES, "The info page has to fit in the windows' tiles");
 _Static_assert(MENU_WINDOW_Y + INFO_WINDOW_HEIGHT + 1 <= CLEARED_WINDOW_ROWS, "The info page's frame has to be cleared");
@@ -200,9 +200,11 @@ static const WindowHeader sInfoHeader = {.count = 1, .width = 9};
 
 static const char *const sNewButtons[] = {
     ICON_START " or~2c with GBA controls~2c " ICON_L "+" ICON_START "\n"
-    "In a dungeon: switch team control\nbetween auto and manual.",
+    "In a dungeon: manual or auto control.",
     ICON_L "+" ICON_A ICON_B ICON_X ICON_Y "\n"
-    "In a dungeon: use a move. Holding " ICON_L "\nshows your moves.",
+    "In a dungeon: use a move.",
+    ICON_R "+" ICON_A "\n"
+    "In a dungeon: auto-pilot. " ICON_B " stops it.",
     ICON_A "+" ICON_B "+" ICON_START "+" ICON_SELECT "\n"
     "Restart the game without saving.",
 };

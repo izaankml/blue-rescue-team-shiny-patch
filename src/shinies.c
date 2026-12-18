@@ -52,16 +52,6 @@ enum Species
     SPECIES_DEOXYS_SPEED = 419,
 };
 
-// Roles of Pokémon that take no part in a fight
-enum Behavior
-{
-    BEHAVIOR_RESCUE_TARGET = 1,
-    BEHAVIOR_DIGLETT = 4, // At Skarmory's side
-    BEHAVIOR_ALAKAZAM_1 = 10,
-    BEHAVIOR_GROUDON_1 = 11, // In the scene before its fight
-    BEHAVIOR_ALAKAZAM_2 = 12,
-};
-
 int32_t RandInt(int32_t maxExclusive);
 int32_t DungeonRandInt(int32_t maxExclusive);
 void PlayFanfareSE(int32_t sound, int32_t volume);

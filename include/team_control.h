@@ -3,6 +3,10 @@
 
 #include "dungeon.h"
 
+// Whether the player chooses the actions of every member at the moment.
+bool IsTeamControlManual(void);
+// Ends a walk to a place the player tapped.
+void ForgetTappedDestination(void);
 // True while the other members take their turns in Manual.
 bool IsFirstMemberWaiting(void);
 // Whether the player is choosing, or has just chosen, this member's action.

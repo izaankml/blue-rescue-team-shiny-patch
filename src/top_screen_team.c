@@ -1,6 +1,5 @@
 // Shows on the top screen's team panels whose turn it is in Manual.
 
-#include "settings.h"
 #include "team_control.h"
 #include "top_screen_team.h"
 
@@ -57,7 +56,7 @@ static void WriteText(char *dest, const char *text)
 
 void WriteLeaderLabel(char *dest, const char *text, const EntityInfo *info)
 {
-    if (gSettings.teamControlManual) {
+    if (IsTeamControlManual()) {
         WriteText(dest, HasPlayerTurn(info) ? "#C6Your turn#R" : "Waiting");
     }
     else {
@@ -67,7 +66,7 @@ void WriteLeaderLabel(char *dest, const char *text, const EntityInfo *info)
 
 void WriteTacticLabel(char *dest, int32_t tactic, const EntityInfo *info)
 {
-    if (gSettings.teamControlManual) {
+    if (IsTeamControlManual()) {
         WriteLeaderLabel(dest, NULL, info);
     }
     else {
@@ -110,7 +109,7 @@ void FinishTeamPanels(int32_t layer)
 
     SetBackgroundChanged(layer);
     // The game leaves the text out until the screen has faded in.
-    if (!gSettings.teamControlManual || gDungeonBrightness != FULL_BRIGHTNESS) {
+    if (!IsTeamControlManual() || gDungeonBrightness != FULL_BRIGHTNESS) {
         return;
     }
     for (int32_t slot = 0; slot < MAX_TEAM_MEMBERS; slot++) {

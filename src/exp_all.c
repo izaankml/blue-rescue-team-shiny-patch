@@ -4,6 +4,7 @@
 // and a leader at level 100 still earns for the others.
 
 #include "exp_all.h"
+#include "auto_pilot.h"
 #include "dungeon_menu.h"
 #include "settings.h"
 
@@ -134,6 +135,7 @@ static bool BankRunExp(void)
 
 void GatherTeamWithExpAll(bool succeeded)
 {
+    ForgetAutoPilot();
     if (BankRunExp()) {
         DisplayDungeonMessage(NULL, sFriendsGainedExpText, true);
     }

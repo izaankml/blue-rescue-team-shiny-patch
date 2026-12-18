@@ -34,7 +34,7 @@ typedef struct Shortcut
 } Shortcut;
 
 extern const char *const gText_MovesOf;
-extern const char *const gText_CannotAttack;
+extern const char *const gText_TooScaredToAttack;
 
 extern char gFormatBuffer_Monsters[];
 extern char gFormatBuffer_Items[];
@@ -45,7 +45,7 @@ void ResetDungeonWindows(int32_t kind, const char *name);
 void SubstitutePlaceholderStringTags(char *dest, const Entity *entity, uint32_t color);
 void BufferMoveName(char *dest, const Move *move, const MoveNameOptions *options);
 bool CanMonsterUseMove(Entity *entity, const Move *move, bool hasPPChecker);
-bool CannotAttack(Entity *entity, bool skipSleep);
+bool ShouldRunAwayAndShowEffect(Entity *entity, bool showEffect);
 int32_t GetTeamMemberIndex(const Entity *entity);
 
 // The game's texts that name the buttons, for both control settings
@@ -55,14 +55,14 @@ const char gControlsHelpDS[] =
     ICON_L "+" ICON_R ": Throw set item\n"
     ICON_R "+" ICON_DPAD ": Move diagonally\n"
     ICON_Y ": Rotate mode   " ICON_SELECT ": Floor map\n"
-    ICON_START ": Manual/auto team control\n"
+    ICON_START ": Team control   " ICON_R "+" ICON_A ": Auto-pilot\n"
     "Select item/move + " ICON_START ": Description";
 const char gControlsHelpGBA[] =
     ICON_L "+" ICON_A ICON_B ICON_X ICON_Y ": Use a move\n"
-    ICON_B "+" ICON_Y ": Display message log\n"
+    ICON_B "+" ICON_Y ": Message log   " ICON_SELECT ": Floor map\n"
     ICON_L "+" ICON_R ": Throw set item\n"
     ICON_R "+" ICON_DPAD ": Move diagonally\n"
-    ICON_START ": Rotate mode   " ICON_SELECT ": Floor map\n"
+    ICON_START ": Rotate mode   " ICON_R "+" ICON_A ": Auto-pilot\n"
     ICON_L "+" ICON_START ": Manual/auto team control\n"
     "Select item/move + " ICON_START ": Description";
 
@@ -189,8 +189,8 @@ static void UseMove(Entity *leader, int32_t slot)
 {
     EntityInfo *info = leader->info;
 
-    if (CannotAttack(leader, true)) {
-        LogMessageWithPopupCheckUser(leader, gText_CannotAttack);
+    if (ShouldRunAwayAndShowEffect(leader, true)) {
+        LogMessageWithPopupCheckUser(leader, gText_TooScaredToAttack);
         SetLeaderActionToNothing(true);
         gDungeon->passesTurn = true;
     }

@@ -31,11 +31,11 @@ SetLeaderActionToNothing        = 0x0214A7F4;
 SubstitutePlaceholderStringTags = 0x0214A850;
 GetTeamMemberIndex              = 0x0214A8E0;
 CanMonsterUseMove               = 0x02162698;
-CannotAttack                    = 0x02188224;
+ShouldRunAwayAndShowEffect      = 0x02188224;
 BufferMoveName                  = 0x02063DB0;
 gFormatBuffer_Items             = 0x02134450;
 gFormatBuffer_Monsters          = 0x02134590;
-gText_CannotAttack              = 0x021B2B64;
+gText_TooScaredToAttack         = 0x021B2B64;
 gText_MovesOf                   = 0x021B2C68;
 InputLoopNextFrame              = 0x0217019C;
 InputLoopEnd                    = 0x021701A8;
@@ -48,6 +48,14 @@ LogMessageWithPopupCheckUser    = 0x0215D5A8;
 GetLeaderActionId               = 0x02171430;
 GetLeaderActionContainer        = 0x02171448;
 AskToQuickSave                  = 0x02179624;
+
+/* Auto-pilot */
+gLatestInputs                   = 0x020F5CB0;
+GetTile                         = 0x02152574;
+ContinueDash                    = 0x0216E224;
+ShowDungeonStairsMenu           = 0x02177E84;
+CanAttackInDirection            = 0x02188920;
+CannotAttack                    = 0x02188BEC;
 
 /* Dungeon Others menu */
 gDungeonMenu                    = 0x0213CD94;
