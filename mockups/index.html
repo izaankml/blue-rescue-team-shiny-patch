@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue Rescue Team screen mockups</title>
+<!-- Pictures and font come from the player's own ROM and stay in build/mockup-assets, which is never committed. -->
+<style>
+  @font-face { font-family: "Rescue Dialogue"; src: url("../build/mockup-assets/dialogue.woff2") format("woff2"); }
+
+  /* Page */
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 40px 32px 64px; background: #16181d; color: #e8eaf0; font: 16px/1.5 system-ui, sans-serif; }
+  header { max-width: 64ch; margin: 0 auto 40px; }
+  h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; }
+  header p { margin: 0; color: #b4bac8; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, 512px); gap: 48px 40px; justify-content: center; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 12px; min-height: 100px; }
+  figcaption h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.3; }
+  figcaption p { margin: 0; color: #b4bac8; font-size: 15px; }
+
+  /* The two DS screens. Everything inside is measured in DS pixels and shown at double size. */
+  .ds { zoom: 2; width: 256px; font: 12px/12px "Rescue Dialogue", monospace; color: #f8f8f8; -webkit-font-smoothing: none; text-shadow: 1px 0 #101820, 0 1px #101820, 1px 1px #101820; }
+  .screen { position: relative; width: 256px; height: 192px; overflow: hidden; background: #28284c; }
+  .screen + .screen { margin-top: 8px; }
+  .screen > img { position: absolute; inset: 0; width: 256px; height: 192px; image-rendering: pixelated; }
+  .text { position: absolute; white-space: pre; }
+  .name { color: #f8f800; }
+  .note { color: #a8c0e0; }
+
+  /* The game's window frame */
+  .window { position: absolute; box-sizing: border-box; border: solid #6080f8; border-width: 3px 6px; border-radius: 4px; background: rgb(32 72 104 / .5); background-clip: padding-box; box-shadow: inset 0 0 0 1px #4820f8, 0 0 0 1px #a8c0e0; }
+  .solid { background-color: #204868; }
+  .quiz { border-color: #58f858; box-shadow: inset 0 0 0 1px #10c018, 0 0 0 1px #a0f8a8; }
+  .window > p, .help p { margin: 0; }
+  .message { left: 16px; top: 136px; width: 224px; height: 44px; padding: 2px 5px; line-height: 11px; white-space: pre; }
+  .more { position: absolute; left: 122px; top: 176px; }
+  svg { display: block; overflow: visible; shape-rendering: crispEdges; }
+
+  /* Menus */
+  .tab { z-index: 0; height: 24px; margin-top: -3px; padding: 1px 8px; white-space: pre; }
+  .menu { z-index: 1; padding: 3px 0; }
+  .row { position: relative; display: flex; align-items: center; height: 12px; margin: 0; padding: 0 6px 0 14px; border: 0; }
+  .row > .label { flex: 1; white-space: pre; }
+  .row .choices { display: grid; grid-template-columns: repeat(3, 30px); }
+  .row .wide { display: flex; gap: 7px; margin-right: -4px; }
+  .row label { display: flex; align-items: center; height: 12px; cursor: pointer; }
+  .row input { position: absolute; opacity: 0; pointer-events: none; }
+  .row input:checked + span { box-shadow: 0 1px 0 #101820, 0 1px 0 1px transparent; border-bottom: 1px solid #f8f8f8; margin-bottom: -1px; }
+  .row input:focus-visible + span { outline: 1px solid #f8f800; outline-offset: 1px; }
+  .cursor { position: absolute; left: 4px; top: 2px; }
+  .item { position: relative; box-sizing: border-box; height: 12px; padding: 0 8px 0 14px; white-space: pre; }
+
+  /* The help on the top screen follows the row under the pointer, then the row in use, then the first row. */
+  .settings .help, .settings .row .cursor, .settings .value { display: none; }
+  .settings:not(:has(.row:hover)):not(:has(.row:focus-within)) :is(.row1 .cursor, .help1),
+  .settings:not(:has(.row:hover)):has(.row1:focus-within) :is(.row1 .cursor, .help1), .settings:has(.row1:hover) :is(.row1 .cursor, .help1),
+  .settings:not(:has(.row:hover)):has(.row2:focus-within) :is(.row2 .cursor, .help2), .settings:has(.row2:hover) :is(.row2 .cursor, .help2),
+  .settings:not(:has(.row:hover)):has(.row3:focus-within) :is(.row3 .cursor, .help3), .settings:has(.row3:hover) :is(.row3 .cursor, .help3),
+  .settings:not(:has(.row:hover)):has(.row4:focus-within) :is(.row4 .cursor, .help4), .settings:has(.row4:hover) :is(.row4 .cursor, .help4),
+  .settings:not(:has(.row:hover)):has(.row5:focus-within) :is(.row5 .cursor, .help5), .settings:has(.row5:hover) :is(.row5 .cursor, .help5),
+  .settings:not(:has(.row:hover)):has(.row6:focus-within) :is(.row6 .cursor, .help6), .settings:has(.row6:hover) :is(.row6 .cursor, .help6),
+  .settings:not(:has(.row:hover)):has(.row7:focus-within) :is(.row7 .cursor, .help7), .settings:has(.row7:hover) :is(.row7 .cursor, .help7),
+  .settings:has(#purist:checked) .purist, .settings:has(#balanced:checked) .balanced,
+  .settings:has(#parent:checked) .parent, .settings:has(#custom:checked) .custom,
+  .settings:has(#any-yes:checked) .any-yes, .settings:has(#any-no:checked) .any-no,
+  .settings:has(#keep-on:checked) .keep-on, .settings:has(#keep-off:checked) .keep-off,
+  .settings:has(#exp-off:checked) .exp-off, .settings:has(#exp-half:checked) .exp-half, .settings:has(#exp-full:checked) .exp-full,
+  .settings:has(#team-auto:checked) .team-auto, .settings:has(#team-manual:checked) .team-manual,
+  .settings:has(#party-on:checked) .party-on, .settings:has(#party-off:checked) .party-off,
+  .settings:has(#wind-on:checked) .wind-on, .settings:has(#wind-off:checked) .wind-off { display: block; }
+  .panel { left: 10px; top: 10px; width: 236px; height: 172px; padding: 8px 10px; }
+  .panel h3 { margin: 0 0 8px; font: inherit; color: #f8f800; }
+  .panel p { margin: 0 0 8px; }
+  .panel dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 0; margin: 0; }
+  .panel dd { margin: 0; }
+  .keys { position: absolute; left: 10px; bottom: 6px; white-space: pre; }
+
+  /* Team panel on the top screen */
+  .member { position: absolute; left: 0; width: 256px; height: 48px; }
+  .member .text:nth-child(1) { left: 55px; top: 7px; }
+  .member .text:nth-child(2) { left: 59px; top: 18px; }
+  .member .text:nth-child(3) { left: 121px; top: 18px; }
+  .member .text:nth-child(4) { left: 59px; top: 29px; }
+  .member .text:nth-child(5) { left: 147px; top: 29px; }
+  .bar { position: absolute; left: 162px; top: 20px; width: 30px; height: 5px; background: #58f858; border: solid #101820; border-width: 1px 0; box-shadow: 0 -1px #f8f8f8, 0 1px #f8f8f8; }
+  .active { box-shadow: inset 0 0 0 1px #101820, inset 0 0 0 3px #f8f800, inset 0 0 0 4px #101820; left: 48px; width: 208px; }
+  .active .text:nth-child(n) { margin-left: -48px; }
+  .active .bar { margin-left: -48px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cursor" viewBox="0 0 7 9"><path fill="#101820" d="M0 0h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2z"/><path fill="#f8f8f8" d="M1 1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z"/></symbol>
+  <symbol id="down" viewBox="0 0 11 7"><path fill="#101820" d="M0 0h11v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1z"/><path fill="#f8f8f8" d="M1 1h9v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1z"/></symbol>
+  <symbol id="marker" viewBox="0 0 11 7"><path fill="#101820" d="M0 0h11v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1z"/><path fill="#f8f800" d="M1 1h9v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1z"/></symbol>
+</svg>
+
+<header>
+  <h1>Blue Rescue Team screen mockups</h1>
+  <p>Nine screens at the DS's real resolution, shown at double size, with the game's own font and backgrounds. The settings menu works: point at a row, or click a choice.</p>
+</header>
+
+<main>
+
+<figure>
+  <figcaption><h2>1. Settings menu</h2><p>Opens from Others, Wigglytuff's shop, and a new game. The top screen explains the selected row and the current choice. Rows are the same height as in the game's own menus.</p></figcaption>
+  <div class="ds settings">
+    <div class="screen">
+      <section class="window solid panel">
+        <div class="help help1"><h3>Shiny rate</h3><p>How often a Pokémon is shiny.</p>
+          <div class="value purist"><dl><dt>Normal Pokémon</dt><dd>1 in 2048</dd><dt>Legendaries</dt><dd>1 in 2048</dd><dt>Celebi and Jirachi</dt><dd>1 in 2048</dd></dl></div>
+          <div class="value balanced"><dl><dt>Normal Pokémon</dt><dd>1 in 1024</dd><dt>Legendaries</dt><dd>1 in 128</dd><dt>Celebi and Jirachi</dt><dd>1 in 32</dd></dl></div>
+          <div class="value parent"><dl><dt>Normal Pokémon</dt><dd>1 in 512</dd><dt>Legendaries</dt><dd>1 in 64</dd><dt>Celebi and Jirachi</dt><dd>1 in 16</dd></dl></div>
+          <div class="value custom"><dl><dt>Normal Pokémon</dt><dd>1 in 1024</dd><dt>Legendaries</dt><dd>1 in 128</dd><dt>Celebi and Jirachi</dt><dd>1 in 32</dd></dl><p style="margin-top:8px">Press A to change these.</p></div>
+        </div>
+        <div class="help help2"><h3>Non-shiny recruits</h3><p>Who may ask to join your team.</p><p class="value any-yes">Yes: any Pokémon may ask to join, if you have its Friend Area.</p><p class="value any-no">No: only shiny Pokémon ask to join.</p><p>A shiny opens its own Friend Area.</p></div>
+        <div class="help help3"><h3>Permanent recruits</h3><p>What happens to a new recruit when a run goes wrong.</p><p class="value keep-on">On: it stays with you, even if it faints or the run fails.</p><p class="value keep-off">Off: it leaves if it faints or the run fails.</p></div>
+        <div class="help help4"><h3>Exp All</h3><p>Exp. for recruits who stayed home. They get it the next time they enter a dungeon.</p><p class="value exp-off">Off: they earn nothing.</p><p class="value exp-half">Half: they earn half of what the leader earned.</p><p class="value exp-full">Full: they earn as much as the leader.</p></div>
+        <div class="help help5"><h3>Team control</h3><p>Who chooses your allies' actions.</p><p class="value team-auto">Auto: they act on their own and follow their tactics.</p><p class="value team-manual">Manual: you choose every action for every team member.</p><p>In a dungeon, START switches between the two.</p></div>
+        <div class="help help6"><h3>Persistent party</h3><p>Whether your team stays together at the end of the day.</p><p class="value party-on">On: your first two allies stay until you send them home.</p><p class="value party-off">Off: your allies go home each day.</p></div>
+        <div class="help help7"><h3>No wind wait</h3><p>Guards against being blown out of a dungeon while you wait for Pokémon to appear.</p><p class="value wind-on">On: A+B stops passing turns once something is stirring.</p><p class="value wind-off">Off: A+B always passes a turn.</p></div>
+        <p class="keys note">Left/Right: Change     B: Close</p>
+      </section>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/dungeon.png" alt="">
+      <div class="window tab" style="left:18px;top:8px;width:86px">Shiny Patch+</div>
+      <div class="window menu" style="left:10px;top:25px;width:236px;height:96px">
+        <fieldset class="row row1"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">Shiny rate</span><span class="wide">
+          <label><input type="radio" name="rate" id="purist" checked><span>Purist</span></label><label><input type="radio" name="rate" id="balanced"><span>Balanced</span></label><label><input type="radio" name="rate" id="parent"><span>Parent</span></label><label><input type="radio" name="rate" id="custom"><span>Custom</span></label></span></fieldset>
+        <fieldset class="row row2"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">Non-shiny recruits</span><span class="choices">
+          <label><input type="radio" name="any" id="any-yes" checked><span>Yes</span></label><label><input type="radio" name="any" id="any-no"><span>No</span></label></span></fieldset>
+        <fieldset class="row row3"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">Permanent recruits</span><span class="choices">
+          <label><input type="radio" name="keep" id="keep-on" checked><span>On</span></label><label><input type="radio" name="keep" id="keep-off"><span>Off</span></label></span></fieldset>
+        <fieldset class="row row4"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">Exp All</span><span class="choices">
+          <label><input type="radio" name="exp" id="exp-off"><span>Off</span></label><label><input type="radio" name="exp" id="exp-half" checked><span>Half</span></label><label><input type="radio" name="exp" id="exp-full"><span>Full</span></label></span></fieldset>
+        <fieldset class="row row5"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">Team control</span><span class="choices">
+          <label><input type="radio" name="team" id="team-auto" checked><span>Auto</span></label><label><input type="radio" name="team" id="team-manual"><span>Manual</span></label></span></fieldset>
+        <fieldset class="row row6"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">Persistent party</span><span class="choices">
+          <label><input type="radio" name="party" id="party-on" checked><span>On</span></label><label><input type="radio" name="party" id="party-off"><span>Off</span></label></span></fieldset>
+        <fieldset class="row row7"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg><span class="label">No wind wait</span><span class="choices">
+          <label><input type="radio" name="wind" id="wind-on"><span>On</span></label><label><input type="radio" name="wind" id="wind-off" checked><span>Off</span></label></span></fieldset>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>2. Custom shiny rates</h2><p>Opens when you press A on Custom. Up and Down change the marked digit, and tapping the arrows does the same.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <section class="window solid panel">
+        <h3>Custom shiny rates</h3>
+        <p>Set how rare a shiny is in each group.</p>
+        <p>1 in 1 makes every Pokémon shiny.<br>1 in 8192 is the rarest you can choose.</p>
+        <p class="keys note">Left/Right: Digit     A: Save     B: Cancel</p>
+      </section>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/dungeon.png" alt="">
+      <div class="window tab" style="left:18px;top:24px;width:118px">Custom shiny rates</div>
+      <div class="window menu" style="left:10px;top:41px;width:236px;height:92px">
+        <div class="row" style="height:38px"><svg class="cursor" style="top:15px" width="7" height="9"><use href="#cursor"/></svg><span class="label">Normal Pokémon</span><span style="width:26px">1 in</span><span style="position:relative;width:44px;letter-spacing:4px" class="name">1024<svg style="position:absolute;left:8px;top:-10px;transform:rotate(180deg)" width="11" height="7"><use href="#marker"/></svg><svg style="position:absolute;left:8px;top:15px" width="11" height="7"><use href="#marker"/></svg></span></div>
+        <div class="row" style="height:22px"><span class="label">Legendaries</span><span style="width:26px">1 in</span><span style="width:44px;letter-spacing:4px">0128</span></div>
+        <div class="row" style="height:22px"><span class="label">Celebi and Jirachi</span><span style="width:26px">1 in</span><span style="width:44px;letter-spacing:4px">0032</span></div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>3. Turning on Manual</h2><p>The message after you press START. On the top screen, "Leader" and the tactic are replaced by whose turn it is.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <img src="../build/mockup-assets/team.png" alt="">
+      <div class="member active" style="top:0"><span class="text name">Machop</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text name">Your turn</span><i class="bar"></i></div>
+      <div class="member" style="top:48px"><span class="text name">Charmander</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text">Waiting</span><i class="bar"></i></div>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/dungeon.png" alt="">
+      <div class="window message">Control mode set to <span class="name">manual</span>.</div>
+      <svg class="more" width="11" height="7"><use href="#down"/></svg>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>4. An ally's turn</h2><p>The touch screen is a real capture from the test build: the camera centers on the Pokémon you control. The top screen adds the turn labels and a frame around that Pokémon's panel.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <img src="../build/mockup-assets/team.png" alt="">
+      <div class="member" style="top:0"><span class="text name">Machop</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text">Waiting</span><i class="bar"></i></div>
+      <div class="member active" style="top:48px"><span class="text name">Charmander</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text name">Your turn</span><i class="bar"></i></div>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/ally.png" alt="">
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>5. New game setup</h2><p>Shown before the starter is chosen. The top screen lists the defaults, so you can see what you would be accepting. "Set options now" opens screen 1.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <section class="window solid panel">
+        <h3>Default options</h3>
+        <dl><dt>Shiny rate</dt><dd>Purist, 1 in 2048</dd><dt>Non-shiny recruits</dt><dd>Yes</dd><dt>Permanent recruits</dt><dd>On</dd><dt>Exp All</dt><dd>Half</dd><dt>Team control</dt><dd>Auto</dd><dt>Persistent party</dt><dd>On</dd><dt>No wind wait</dt><dd>Off</dd></dl>
+      </section>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/quiz.png" alt="">
+      <div class="window solid quiz" style="left:128px;top:99px;width:112px;height:34px;padding:2px 0"><div class="item"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg>Set options now.</div><div class="item">Use the defaults.</div></div>
+      <div class="window solid quiz message">Would you like to set the Shiny Patch+
+options now? You can change them
+later in Others or at Wigglytuff's shop.</div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>6. Choosing a starter</h2><p>Any Pokémon, as in your Red patch, for both the hero and the partner. The personality quiz is still offered first. The top screen shows the selected Pokémon.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <section class="window solid panel">
+        <div class="window" style="left:8px;top:8px;width:54px;height:48px;border-width:3px 6px"><img src="../build/mockup-assets/charmander.png" alt="Charmander" style="display:block;width:40px;height:40px;margin:1px;image-rendering:pixelated"></div>
+        <div style="margin:4px 0 0 64px"><p class="name" style="margin:0 0 6px">Charmander</p><p style="margin:0">Type: Fire</p></div>
+        <p style="margin-top:34px">It has a 1 in 2048 chance to be shiny.</p>
+        <p class="keys note">L/R: Page     A: Choose     B: Back</p>
+      </section>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/quiz.png" alt="">
+      <div class="window solid tab quiz" style="left:18px;top:8px;width:184px;display:flex;justify-content:space-between"><span>Who will you be?</span><span>1/49</span></div>
+      <div class="window solid menu quiz" style="left:10px;top:25px;width:200px;height:108px">
+        <div class="item">Random</div><div class="item">Bulbasaur</div><div class="item">Ivysaur</div><div class="item">Venusaur</div><div class="item"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg>Charmander</div><div class="item">Charmeleon</div><div class="item">Charizard</div><div class="item">Squirtle</div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>7. A shiny appears</h2><p>The notice for a non-legendary shiny, with your Red patch's wording. The Pidgey by the stairs is shiny, drawn by the test build.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <img src="../build/mockup-assets/team.png" alt="">
+      <div class="member" style="top:0"><span class="text name">Machop</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text">Leader</span><i class="bar"></i></div>
+      <div class="member" style="top:48px"><span class="text name">Charmander</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text">Let's go together</span><i class="bar"></i></div>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/shiny.png" alt="">
+      <div class="window message">A rare and unusual presence is on this
+floor.</div>
+      <svg class="more" width="11" height="7"><use href="#down"/></svg>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>8. A shiny asks to join</h2><p>The game's normal question, with nothing added. The top screen keeps showing the team.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <img src="../build/mockup-assets/team.png" alt="">
+      <div class="member" style="top:0"><span class="text name">Machop</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text">Leader</span><i class="bar"></i></div>
+      <div class="member" style="top:48px"><span class="text name">Charmander</span><span class="text">Level 5</span><span class="text">30/ 30</span><span class="text">Item: None</span><span class="text">Let's go together</span><i class="bar"></i></div>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/shiny.png" alt="">
+      <div class="window" style="left:186px;top:99px;width:54px;height:34px;padding:2px 0"><div class="item"><svg class="cursor" width="7" height="9"><use href="#cursor"/></svg>Yes</div><div class="item">No</div></div>
+      <div class="window message">Yes! <span class="name">Pidgey</span> wants to join the team!
+Accept <span class="name">Pidgey</span> as a team member?</div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><h2>9. Info page</h2><p>Only what the settings menu does not already explain: the new buttons and the credits. Opens from Info at Wigglytuff's shop; the team base behind it is a stand-in.</p></figcaption>
+  <div class="ds">
+    <div class="screen">
+      <section class="window solid panel">
+        <h3>Shiny Patch+ for Blue Rescue Team</h3>
+        <p>Based on the Shiny Patch for Red Rescue Team by jtjanecek and the Rogue Rescue Team developers.</p>
+        <p>Team control follows Complete Team Control by Cipnit.</p>
+        <p>Made for emulators. Not tested on a real Nintendo DS.</p>
+      </section>
+    </div>
+    <div class="screen">
+      <img src="../build/mockup-assets/base.png" alt="">
+      <div class="window solid tab" style="left:18px;top:8px;width:86px">New buttons</div>
+      <section class="window solid menu" style="left:10px;top:25px;width:236px;height:150px;padding:6px 8px">
+        <p class="name">START</p><p style="margin-bottom:8px">Team control: auto or manual. With GBA controls, press L+START.</p>
+        <p class="name">L + direction</p><p style="margin-bottom:8px">Use a move. Up is the first move, then right, down, and left.</p>
+        <p class="name">A + B + START + SELECT</p><p>Restart the game.</p>
+      </section>
+    </div>
+  </div>
+</figure>
+
+</main>
+</body>
+</html>

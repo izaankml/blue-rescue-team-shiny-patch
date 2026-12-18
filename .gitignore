@@ -1,0 +1,10 @@
+# ROMs, saves, and anything built from them
+roms/
+build/
+*.nds
+*.sav
+*.dsv
+*.dst
+.venv/
+__pycache__/
+.DS_Store

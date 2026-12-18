@@ -1,0 +1,1251 @@
+# Each hook names the original instruction it replaces, so a wrong ROM or address stops the build.
+# kind: "call" writes bl target, "word" writes a fixed value.
+
+[[hook]]
+purpose = "Reserve memory for the patch by moving the start of the game's free memory"
+module = "arm9"
+address = 0x02073DC8
+expect = 0x021C3000
+kind = "word"
+value = "patch_reserve_end"
+
+[[hook]]
+purpose = "Soft reset, checked once per frame"
+module = "arm9"
+address = 0x02007EAC
+expect = 0xEBFFFC03
+kind = "call"
+target = "UpdateInputAndCheckReset"
+
+[[hook]]
+purpose = "Hold back a soft reset while a save is being written"
+module = "arm9"
+address = 0x02018B10
+expect = 0xEBFFBD49
+kind = "call"
+target = "WriteCardBackupSafely"
+
+[[hook]]
+purpose = "Hold back a soft reset while a save is being erased"
+module = "arm9"
+address = 0x02019014
+expect = 0xEBFFBC08
+kind = "call"
+target = "WriteCardBackupSafely"
+
+[[hook]]
+purpose = "Dungeon speed is Fast by default (strb r3 in place of strb r2)"
+module = "arm9"
+address = 0x020652C0
+expect = 0xE5C12000
+kind = "word"
+value = 0xE5C13000
+
+[[hook]]
+purpose = "End of the day, once the player can choose a leader"
+module = "overlay0"
+address = 0x021499F0
+expect = 0xEBFC4785
+kind = "call"
+target = "EndDayWithAnyLeader"
+
+[[hook]]
+purpose = "End of the day, while the hero always leads"
+module = "overlay0"
+address = 0x021499FC
+expect = 0xEBFC47A3
+kind = "call"
+target = "EndDayWithFirstLeader"
+
+[[hook]]
+purpose = "Waiting with A and B held"
+module = "overlay1"
+address = 0x0216F208
+expect = 0xEBFBD3DD
+kind = "call"
+target = "GetBellyForWaiting"
+
+[[hook]]
+purpose = "Waiting by pressing A with B held"
+module = "overlay1"
+address = 0x0216F388
+expect = 0xEBFBD37D
+kind = "call"
+target = "GetBellyForWaiting"
+
+[[hook]]
+purpose = "Team control toggle, checked once per frame while waiting for input"
+module = "overlay1"
+address = 0x0216F7F8
+expect = 0xE59F05B4
+kind = "call"
+target = "TeamControlToggleHook"
+
+[[hook]]
+purpose = "First member's turn, which can be skipped after a swap or an item"
+module = "overlay1"
+address = 0x0214A14C
+expect = 0xEBFFFF70
+kind = "call"
+target = "RunFirstMemberTurn"
+
+[[hook]]
+purpose = "Ally turns, taken by the player in Manual"
+module = "overlay1"
+address = 0x0214A184
+expect = 0xEBFFFE27
+kind = "call"
+target = "RunTeamTurns"
+
+[[hook]]
+purpose = "Run the chosen action with the first member as leader"
+module = "overlay1"
+address = 0x0214A060
+expect = 0xEB01069D
+kind = "call"
+target = "ExecuteControlledAction"
+
+[[hook]]
+purpose = "Only the member that was swapped with loses a turn, not the one that moved"
+module = "overlay1"
+address = 0x0214A098
+expect = 0x13800901
+kind = "word"
+value = 0xE1A00000
+
+[[hook]]
+purpose = "A speed boost repeats one turn in Manual, without a new set of rounds"
+module = "overlay1"
+address = 0x0214A108
+expect = 0x11C015B0
+kind = "call"
+target = "SpeedBoostHook"
+
+[[hook]]
+purpose = "Shorten the pause before the camera moves to another member from 60 frames to 12"
+module = "overlay1"
+address = 0x0217E160
+expect = 0xE350003C
+kind = "word"
+value = 0xE350000C
+
+[[hook]]
+purpose = "Effects at the start of a turn, with the first member as leader"
+module = "overlay1"
+address = 0x0214A00C
+expect = 0xEB010C5B
+kind = "call"
+target = "ApplyTurnStartEffects"
+
+[[hook]]
+purpose = "End the turn of an ally that faints as it starts"
+module = "overlay1"
+address = 0x0214A010
+expect = 0xEBFFFD73
+kind = "call"
+target = "IsTurnOver"
+
+[[hook]]
+purpose = "Effects on a member that was swapped with, with the first member as leader"
+module = "overlay1"
+address = 0x02149EA8
+expect = 0xEB010CB4
+kind = "call"
+target = "ApplyTurnStartEffects"
+
+[[hook]]
+purpose = "Step of a member that was swapped with, with the first member as leader"
+module = "overlay1"
+address = 0x02149ED4
+expect = 0xEB010700
+kind = "call"
+target = "ExecuteControlledAction"
+
+[[hook]]
+purpose = "Members keep their direction in Manual while the player decides"
+module = "overlay1"
+address = 0x0218EA3C
+expect = 0xE5D60007
+kind = "call"
+target = "KeepsFacingHook"
+
+[[hook]]
+purpose = "Members keep their direction in Manual after waiting"
+module = "overlay1"
+address = 0x0218EBFC
+expect = 0xEBFFCEE2
+kind = "call"
+target = "FaceTargetAfterWaiting"
+
+[[hook]]
+purpose = "Hidden traps catch allies on steps the player chose"
+module = "overlay1"
+address = 0x0218E980
+expect = 0xE5D80020
+kind = "call"
+target = "TrapHook"
+
+[[hook]]
+purpose = "Giving an item costs the other Pokémon its next turn"
+module = "overlay1"
+address = 0x0217BCA8
+expect = 0xE5D60007
+kind = "call"
+target = "GiveItemHook"
+
+[[hook]]
+purpose = "Taking an item costs the other Pokémon its next turn"
+module = "overlay1"
+address = 0x0217BE18
+expect = 0xE5D40007
+kind = "call"
+target = "TakeItemHook"
+
+[[hook]]
+purpose = "Swapping an item costs the other Pokémon its next turn"
+module = "overlay1"
+address = 0x0217C0DC
+expect = 0xE5D40007
+kind = "call"
+target = "GiveItemHook"
+
+[[hook]]
+purpose = "An ally under control aims its own orbs"
+module = "overlay1"
+address = 0x021981C0
+expect = 0xE5D50007
+kind = "call"
+target = "OrbDirectionHook"
+
+[[hook]]
+purpose = "The camera moves to members that act or are attacked, even when they are in view"
+module = "overlay1"
+address = 0x0217E208
+expect = 0xEBFF3274
+kind = "call"
+target = "IsInViewWithoutCamera"
+
+[[hook]]
+purpose = "Moves of guests can be viewed in Manual"
+module = "overlay1"
+address = 0x02174E6C
+expect = 0xEBFF5520
+kind = "call"
+target = "SetGuestMovesUnusable"
+
+[[hook]]
+purpose = "No farewell, leader change, or tactics in Manual"
+module = "overlay1"
+address = 0x02174E90
+expect = 0xEBFF54D2
+kind = "call"
+target = "FinishTeamSubMenu"
+
+[[hook]]
+purpose = "Quicksave only on the first member's turn"
+module = "overlay1"
+address = 0x0217977C
+expect = 0xEBFFFFA8
+kind = "call"
+target = "AskToQuickSaveOnFirstTurn"
+
+[[hook]]
+purpose = "Team panels: whose turn it is, in place of Leader"
+module = "overlay1"
+address = 0x0215E618
+expect = 0xEBFC883A
+kind = "call"
+target = "LeaderLabelHook"
+
+[[hook]]
+purpose = "Team panels: whose turn it is, in place of the tactic"
+module = "overlay1"
+address = 0x0215E628
+expect = 0xEBFBFAB7
+kind = "call"
+target = "TacticLabelHook"
+
+[[hook]]
+purpose = "Team panels: frame around the member being controlled"
+module = "overlay1"
+address = 0x0215E9E0
+expect = 0xEBFAAD42
+kind = "call"
+target = "FinishTeamPanels"
+
+[[hook]]
+purpose = "Move shortcuts, before the input loop reads any other button"
+module = "overlay1"
+address = 0x0216F1CC
+expect = 0xE59F0BDC
+kind = "call"
+target = "MoveShortcutsHook"
+
+[[hook]]
+purpose = "Message log: hold B in place of L"
+module = "overlay1"
+address = 0x0216F760
+expect = 0xE2100C02
+kind = "word"
+value = 0xE2100002
+
+[[hook]]
+purpose = "Message log: press Y in place of B"
+module = "overlay1"
+address = 0x0216F770
+expect = 0xE2100002
+kind = "word"
+value = 0xE2100B02
+
+[[hook]]
+purpose = "Hints: controls with the DS buttons"
+module = "overlay1"
+address = 0x021B8DA8
+expect = 0x021BA2E8
+kind = "word"
+value = "gControlsHelpDS"
+
+[[hook]]
+purpose = "Hints: controls with the GBA buttons"
+module = "overlay1"
+address = 0x021B8D88
+expect = 0x021BA38C
+kind = "word"
+value = "gControlsHelpGBA"
+
+[[hook]]
+purpose = "Town dialogue about the move shortcuts, sleepy version"
+module = "arm9"
+address = 0x020A6A90
+expect = 0x020A6910
+kind = "word"
+value = "gMoveTipSleepy"
+
+[[hook]]
+purpose = "Town dialogue about the move shortcuts"
+module = "arm9"
+address = 0x020A6A2C
+expect = 0x020A7914
+kind = "word"
+value = "gMoveTip"
+
+[[hook]]
+purpose = "Others menu with the patch's settings"
+module = "overlay1"
+address = 0x0217139C
+expect = 0xEB002234
+kind = "call"
+target = "ShowDungeonOthersMenu"
+
+[[hook]]
+purpose = "Town Others menu: list the patch's settings when it first opens"
+module = "arm9"
+address = 0x0202B110
+expect = 0xEBFFFF8C
+kind = "call"
+target = "ListTownOthersEntriesWithSettings"
+
+[[hook]]
+purpose = "Town Others menu: list the patch's settings when it opens again"
+module = "arm9"
+address = 0x0202B1EC
+expect = 0xEBFFFF55
+kind = "call"
+target = "ListTownOthersEntriesWithSettings"
+
+[[hook]]
+purpose = "Town Others menu: run the patch's settings"
+module = "arm9"
+address = 0x0202B3A0
+expect = 0xEBFFFEA0
+kind = "call"
+target = "UpdateTownOthersMenu"
+
+[[hook]]
+purpose = "Wigglytuff's shop: list the patch's settings when it first opens"
+module = "arm9"
+address = 0x020319E4
+expect = 0xEBFFFF8B
+kind = "call"
+target = "ListFriendAreaShopEntriesWithSettings"
+
+[[hook]]
+purpose = "Wigglytuff's shop: list the patch's settings when its menu opens again"
+module = "arm9"
+address = 0x02031A3C
+expect = 0xEBFFFF75
+kind = "call"
+target = "ListFriendAreaShopEntriesWithSettings"
+
+[[hook]]
+purpose = "Wigglytuff's shop: run the patch's settings"
+module = "arm9"
+address = 0x02032344
+expect = 0xEBFFFCA9
+kind = "call"
+target = "UpdateFriendAreaShopMenu"
+
+[[hook]]
+purpose = "New game: start from the default settings"
+module = "arm9"
+address = 0x02058F28
+expect = 0xEBFFFFC7
+kind = "call"
+target = "ResetQuizAndSettings"
+
+[[hook]]
+purpose = "New game: offer the patch's settings before the quiz"
+module = "arm9"
+address = 0x02058D44
+expect = 0xEBFFFF83
+kind = "call"
+target = "SetUpOrAskQuizQuestion"
+
+[[hook]]
+purpose = "New game: reveal a hero without a portrait without reading a missing one"
+module = "arm9"
+address = 0x02058934
+expect = 0xEBFFFEFD
+kind = "call"
+target = "ShowStarterPortraitIfAny"
+
+[[hook]]
+purpose = "New game: after a hero picked from the list, list every Pokémon as a partner"
+module = "arm9"
+address = 0x02058840
+expect = 0xEB0002C9
+kind = "call"
+target = "OpenPartnerMenuOrList"
+
+[[hook]]
+purpose = "New game: the partner list's input"
+module = "arm9"
+address = 0x020587BC
+expect = 0xEB0002BF
+kind = "call"
+target = "HandlePartnerMenuOrList"
+
+[[hook]]
+purpose = "New game: close the partner list"
+module = "arm9"
+address = 0x020587DC
+expect = 0xEB00029E
+kind = "call"
+target = "ClosePartnerMenuOrList"
+
+[[hook]]
+purpose = "Shiny palette for a Pokémon in a dungeon"
+module = "overlay1"
+address = 0x02183144
+expect = 0xEBFB5EEF
+kind = "call"
+target = "DungeonPaletteHook"
+
+[[hook]]
+purpose = "Normal colors for a decoy in a dungeon"
+module = "overlay1"
+address = 0x02183134
+expect = 0xEBFB5EF3
+kind = "call"
+target = "ChooseDecoyPalette"
+
+[[hook]]
+purpose = "Record the pixel colors of a queued sprite frame"
+module = "arm9"
+address = 0x0200217C
+expect = 0xEBFFFF3B
+kind = "call"
+target = "QueueSpriteTiles"
+
+[[hook]]
+purpose = "Record the pixel colors of a queued single sprite"
+module = "arm9"
+address = 0x020021E4
+expect = 0xEBFFFF21
+kind = "call"
+target = "QueueSpriteTiles"
+
+[[hook]]
+purpose = "Shiny pixel colors for a Pokémon in a dungeon"
+module = "overlay1"
+address = 0x02183170
+expect = 0xEBF9FA1F
+kind = "call"
+target = "DrawMonsterFrame"
+
+[[hook]]
+purpose = "Shiny pixel colors for a Pokémon in a dungeon while it flickers"
+module = "overlay1"
+address = 0x021831AC
+expect = 0xEBF9FA10
+kind = "call"
+target = "DrawMonsterFrame"
+
+[[hook]]
+purpose = "Apply shiny pixel colors while copying sprites to video memory"
+module = "arm9"
+address = 0x02001E3C
+expect = 0xEBFFE060
+kind = "call"
+target = "CopySpriteTilesHook"
+
+[[hook]]
+purpose = "Top screen: record the pixel colors of a queued sprite frame"
+module = "arm9"
+address = 0x02008F58
+expect = 0xEBFFFF5C
+kind = "call"
+target = "QueueTopSpriteTiles"
+
+[[hook]]
+purpose = "Top screen: record the pixel colors of a queued single sprite"
+module = "arm9"
+address = 0x02008EF0
+expect = 0xEBFFFF76
+kind = "call"
+target = "QueueTopSpriteTiles"
+
+[[hook]]
+purpose = "Top screen: apply shiny pixel colors while copying sprites to video memory"
+module = "arm9"
+address = 0x02008C9C
+expect = 0xEBFFC4C8
+kind = "call"
+target = "CopyTopSpriteTilesHook"
+
+[[hook]]
+purpose = "Team panels: shiny palette"
+module = "overlay1"
+address = 0x0215E220
+expect = 0xEBFBF2B8
+kind = "call"
+target = "TeamPanelPaletteHook"
+
+[[hook]]
+purpose = "Team panels: shiny pixel colors"
+module = "overlay1"
+address = 0x0215E244
+expect = 0xEBFAAA33
+kind = "call"
+target = "DrawTeamPanelFrame"
+
+[[hook]]
+purpose = "Shiny palette for a Pokémon in town"
+module = "overlay0"
+address = 0x02158304
+expect = 0xEBFC0A7F
+kind = "call"
+target = "TownPaletteHook"
+
+[[hook]]
+purpose = "Clear the space where a character in town is marked as shiny (str in place of strb)"
+module = "overlay0"
+address = 0x02157B58
+expect = 0xE5C40070
+kind = "word"
+value = 0xE5840070
+
+[[hook]]
+purpose = "Mark a character in town as shiny"
+module = "overlay0"
+address = 0x02158320
+expect = 0xEBFFFDF9
+kind = "call"
+target = "InitTownSpriteWithColors"
+
+[[hook]]
+purpose = "Shiny pixel colors for a Pokémon in town"
+module = "overlay0"
+address = 0x02156E70
+expect = 0xEBFAAADF
+kind = "call"
+target = "DrawTownFrame"
+
+[[hook]]
+purpose = "Shiny pixel colors for a Pokémon in town while it flickers"
+module = "overlay0"
+address = 0x02156E30
+expect = 0xEBFAAAEF
+kind = "call"
+target = "DrawTownFrame"
+
+[[hook]]
+purpose = "Shiny pixel colors for a Pokémon in town just outside the screen"
+module = "overlay0"
+address = 0x02156ED4
+expect = 0xEBFAAAC6
+kind = "call"
+target = "DrawTownFrame"
+
+[[hook]]
+purpose = "Shiny palette for the hero on the world map"
+module = "arm9"
+address = 0x02017344
+expect = 0xEB010E6F
+kind = "call"
+target = "ChooseHeroPalette"
+
+[[hook]]
+purpose = "Shiny pixel colors for the hero on the world map"
+module = "arm9"
+address = 0x02016DC4
+expect = 0xEBFFAB0A
+kind = "call"
+target = "DrawHeroFrame"
+
+[[hook]]
+purpose = "Shiny palette for the hero on the Friend Area map"
+module = "arm9"
+address = 0x02018408
+expect = 0xEB010A3E
+kind = "call"
+target = "ChooseHeroPalette"
+
+[[hook]]
+purpose = "Shiny pixel colors for the hero on the Friend Area map"
+module = "arm9"
+address = 0x0201815C
+expect = 0xEBFFA624
+kind = "call"
+target = "DrawHeroFrame"
+
+[[hook]]
+purpose = "Summary in Friend Areas: note whether the Pokémon is shiny"
+module = "arm9"
+address = 0x02034C80
+expect = 0xEB00A2B3
+kind = "call"
+target = "SetSummaryInfoWithColors"
+
+[[hook]]
+purpose = "Summary when a Pokémon joins and the team is full: note whether the Pokémon is shiny"
+module = "overlay1"
+address = 0x0217C7FC
+expect = 0xEBFB83D4
+kind = "call"
+target = "SetSummaryInfoWithColors"
+
+[[hook]]
+purpose = "Summary in a dungeon: note whether the Pokémon is shiny"
+module = "overlay1"
+address = 0x02173CA4
+expect = 0xEB002B0C
+kind = "call"
+target = "SetSummaryInfoFromEntityWithColors"
+
+[[hook]]
+purpose = "Summary, Info page: add the shiny line"
+module = "arm9"
+address = 0x0205E180
+expect = 0xEBFEF989
+kind = "call"
+target = "PrintShinyLineHook"
+
+# The lines after the shiny one sit closer together, so the last one, the evolution hint, stays in place.
+[[hook]]
+purpose = "Summary, Info page: the place it joined at y 83 in place of 75"
+module = "arm9"
+address = 0x0205E1A4
+expect = 0xE3A0104B
+kind = "word"
+value = 0xE3A01053
+
+[[hook]]
+purpose = "Summary, Info page: the category at y 94 in place of 88"
+module = "arm9"
+address = 0x0205E1DC
+expect = 0xE3A01058
+kind = "word"
+value = 0xE3A0105E
+
+[[hook]]
+purpose = "Summary, Info page: the size at y 104 in place of 101"
+module = "arm9"
+address = 0x0205E214
+expect = 0xE3A01065
+kind = "word"
+value = 0xE3A01068
+
+[[hook]]
+purpose = "Decide whether a wild Pokémon is shiny"
+module = "overlay1"
+address = 0x021817B0
+expect = 0xE1A00005
+kind = "call"
+target = "WildSpawnHook"
+
+[[hook]]
+purpose = "Decide whether a new hero or partner is shiny"
+module = "arm9"
+address = 0x0205C108
+expect = 0xE1CD30B0
+kind = "call"
+target = "NewStarterHook"
+
+[[hook]]
+purpose = "Decide whether a Pokémon that joins outside of battle is shiny"
+module = "arm9"
+address = 0x0205BF74
+expect = 0xE1C940B0
+kind = "call"
+target = "NewPokemonHook"
+
+[[hook]]
+purpose = "Decide whether a Pokémon that joins through the story is shiny"
+module = "arm9"
+address = 0x0205BDE8
+expect = 0xE1C600B0
+kind = "call"
+target = "NewStoryPokemonHook"
+
+[[hook]]
+purpose = "A shiny joins in dungeons without recruiting"
+module = "overlay1"
+address = 0x021871F8
+expect = 0xEBFB5F2D
+kind = "call"
+target = "IsJoiningAllowedHook"
+
+[[hook]]
+purpose = "A shiny joins during any part of the story, and others only when the player wants them"
+module = "overlay1"
+address = 0x02187210
+expect = 0xE5D0064E
+kind = "call"
+target = "RefusesToJoinHook"
+
+[[hook]]
+purpose = "A shiny joins without its Friend Area"
+module = "overlay1"
+address = 0x021872C4
+expect = 0xEBFFFF2A
+kind = "call"
+target = "CanJoinHook"
+
+[[hook]]
+purpose = "Mewtwo can join in its first fight"
+module = "overlay1"
+address = 0x02186F98
+expect = 0xEB007ADC
+kind = "call"
+target = "IsStoryReadyToJoin"
+
+[[hook]]
+purpose = "A shiny always offers to join"
+module = "overlay1"
+address = 0x02187358
+expect = 0xEBFB4E9C
+kind = "call"
+target = "GetJoinRateHook"
+
+[[hook]]
+purpose = "Note whether a Pokémon that may join is shiny, after a battle"
+module = "overlay1"
+address = 0x0218600C
+expect = 0xEBFFE1DE
+kind = "call"
+target = "RecordRecruitWithColors"
+
+[[hook]]
+purpose = "Note whether a Pokémon that may join is shiny, without a battle"
+module = "overlay1"
+address = 0x0218673C
+expect = 0xEBFFE012
+kind = "call"
+target = "RecordRecruitWithColors"
+
+[[hook]]
+purpose = "A shiny that joins after a battle stays shiny"
+module = "overlay1"
+address = 0x02186CB0
+expect = 0xE3A01003
+kind = "call"
+target = "JoinedFlagsHook"
+
+[[hook]]
+purpose = "A shiny that joins without a battle stays shiny"
+module = "overlay1"
+address = 0x021867B0
+expect = 0xE3A02003
+kind = "call"
+target = "JoinedInPeaceFlagsHook"
+
+[[hook]]
+purpose = "The Recruitment Search lists species that never join in the original game"
+module = "overlay1"
+address = 0x02179FB8
+expect = 0xEBFB8384
+kind = "call"
+target = "GetRecruitRateForAll"
+
+[[hook]]
+purpose = "Recruiting is open before the story first allows it, as in Red"
+module = "arm9"
+address = 0x0200CD34
+expect = 0xEB000646
+kind = "word"
+value = 0xE3A00001
+
+[[hook]]
+purpose = "Permanent recruits: a Pokémon that joins after a battle needs a place in its Friend Area"
+module = "overlay1"
+address = 0x02186C70
+expect = 0xE1A00006
+kind = "branch"
+target = "BattleJoinRoomHook"
+
+[[hook]]
+purpose = "Permanent recruits: a Pokémon that joins after a battle is written to the roster"
+module = "overlay1"
+address = 0x02186DCC
+expect = 0xEBFB8991
+kind = "branch"
+target = "BattleJoinCommitHook"
+
+[[hook]]
+purpose = "Permanent recruits: a Pokémon that could not be placed on the floor leaves the roster"
+module = "overlay1"
+address = 0x02186E18
+expect = 0xEBFF59E2
+kind = "call"
+target = "BattleJoinFailedHook"
+
+[[hook]]
+purpose = "Permanent recruits: the roster takes the nickname given after a battle"
+module = "overlay1"
+address = 0x02186EA8
+expect = 0xEBFB509B
+kind = "call"
+target = "FormatJoinedMemberName"
+
+[[hook]]
+purpose = "Permanent recruits: a Pokémon that joins without a battle needs a place in its Friend Area"
+module = "overlay1"
+address = 0x02186794
+expect = 0xE1DD01F0
+kind = "branch"
+target = "PeacefulJoinRoomHook"
+
+[[hook]]
+purpose = "Permanent recruits: a Pokémon that joins without a battle is written to the roster"
+module = "overlay1"
+address = 0x021868F0
+expect = 0xEBFB8AC8
+kind = "branch"
+target = "PeacefulJoinCommitHook"
+
+[[hook]]
+purpose = "Permanent recruits: a Pokémon that joined without a battle but could not be placed leaves the roster"
+module = "overlay1"
+address = 0x0218692C
+expect = 0xE3500000
+kind = "call"
+target = "PeacefulJoinSpawnHook"
+
+[[hook]]
+purpose = "Permanent recruits: the roster takes the nickname given after joining without a battle"
+module = "overlay1"
+address = 0x021869EC
+expect = 0xEBFB51CA
+kind = "call"
+target = "FormatJoinedMemberName"
+
+[[hook]]
+purpose = "Shiny team members stay shiny when they appear on a floor"
+module = "overlay1"
+address = 0x02181654
+expect = 0xEBFFF0DF
+kind = "call"
+target = "FinishTeamMemberHook"
+
+[[hook]]
+purpose = "A shiny stays shiny when its species changes"
+module = "overlay1"
+address = 0x021812D4
+expect = 0xEBFFFEE1
+kind = "call"
+target = "ResetChangedPokemon"
+
+[[hook]]
+purpose = "Shiny team members stay shiny when their state is stored"
+module = "overlay1"
+address = 0x02180BE0
+expect = 0xE1D200F8
+kind = "call"
+target = "CopyShininessHook"
+
+[[hook]]
+purpose = "Save which Pokémon are shiny"
+module = "arm9"
+address = 0x020191E4
+expect = 0xEB010D27
+kind = "call"
+target = "SaveTeamAndShinies"
+
+[[hook]]
+purpose = "Read back which Pokémon are shiny"
+module = "arm9"
+address = 0x02018EA4
+expect = 0xEB010D6E
+kind = "call"
+target = "RestoreTeamAndShinies"
+
+[[hook]]
+purpose = "Write the patch's settings into the unused end of the save block"
+module = "arm9"
+address = 0x0201925C
+expect = 0xEB01343E
+kind = "call"
+target = "SaveMailAndSettings"
+
+[[hook]]
+purpose = "Read the patch's settings back"
+module = "arm9"
+address = 0x02018F4C
+expect = 0xEB013579
+kind = "call"
+target = "RestoreMailAndSettings"
+
+[[hook]]
+purpose = "No body size limit: a team at the base may have up to 16 stars, four of the largest"
+module = "arm9"
+address = 0x0205B494
+expect = 0xE3500006
+kind = "word"
+value = 0xE3500010
+
+[[hook]]
+purpose = "No body size limit: a job's client may join a team of up to 16 stars"
+module = "arm9"
+address = 0x0205E7C4
+expect = 0xE35B0006
+kind = "word"
+value = 0xE35B0010
+
+[[hook]]
+purpose = "No body size limit: a job's client or a guest joins at the start of a dungeon if the team then has up to 16 stars"
+module = "overlay1"
+address = 0x0217FFC4
+expect = 0xE3500006
+kind = "word"
+value = 0xE3500010
+
+[[hook]]
+purpose = "No body size limit: a member put on a floor may borrow wild sprite slots"
+module = "overlay1"
+address = 0x0214B20C
+expect = 0xE3A05000
+kind = "branch"
+target = "TeamSpawnSlotsHook"
+
+[[hook]]
+purpose = "No body size limit: the sprite tile of a member put on a floor"
+module = "overlay1"
+address = 0x0214B2FC
+expect = 0xE2810040
+kind = "call"
+target = "TeamSpawnTileHook"
+
+[[hook]]
+purpose = "No body size limit: a member restored from a quicksave may borrow wild sprite slots"
+module = "overlay1"
+address = 0x0219F3E8
+expect = 0xE3A0C000
+kind = "branch"
+target = "RestoreSlotsHook"
+
+[[hook]]
+purpose = "No body size limit: the sprite tile of a member restored from a quicksave"
+module = "overlay1"
+address = 0x0219F4AC
+expect = 0xE2810040
+kind = "call"
+target = "RestoreTileHook"
+
+[[hook]]
+purpose = "No body size limit: a Pokémon may join after a battle if slots are free"
+module = "overlay1"
+address = 0x021873AC
+expect = 0xE3A05000
+kind = "branch"
+target = "RecruitSlotsHook"
+
+[[hook]]
+purpose = "No body size limit: a Pokémon may join without a battle if slots are free"
+module = "overlay1"
+address = 0x02186A60
+expect = 0xE3A0C000
+kind = "branch"
+target = "PeacefulSlotsHook"
+
+[[hook]]
+purpose = "No body size limit: the team's slots are packed again before a member joins"
+module = "overlay1"
+address = 0x0218706C
+expect = 0xE92D47F0
+kind = "branch"
+target = "PackTeamSprites"
+
+[[hook]]
+purpose = "No body size limit: a team member that faints frees the slots it borrowed"
+module = "overlay1"
+address = 0x0217F6C4
+expect = 0xE3A03000
+kind = "branch"
+target = "FaintSlotsHook"
+
+[[hook]]
+purpose = "Exp All: count the leader's exp on the run, also at level 100"
+module = "overlay1"
+address = 0x0218B514
+expect = 0xE5913070
+kind = "branch"
+target = "AddExpPointsHook"
+
+[[hook]]
+purpose = "Exp All: a member receives its bank as it enters a dungeon"
+module = "overlay1"
+address = 0x02181484
+expect = 0xE5840018
+kind = "call"
+target = "SpawnExpHook"
+
+[[hook]]
+purpose = "Exp All: bank a share of the run when the team leaves a dungeon"
+module = "arm9"
+address = 0x0206B83C
+expect = 0xEB045086
+kind = "call"
+target = "GatherTeamWithExpAll"
+
+[[hook]]
+purpose = "Exp All: bank a share of the run when the team leaves a dungeon"
+module = "arm9"
+address = 0x0206B8B8
+expect = 0xEB045067
+kind = "call"
+target = "GatherTeamWithExpAll"
+
+[[hook]]
+purpose = "Exp All: bank a share of the run when the team leaves a dungeon"
+module = "arm9"
+address = 0x0206B8C8
+expect = 0xEB045063
+kind = "call"
+target = "GatherTeamWithExpAll"
+
+[[hook]]
+purpose = "Exp All: a Pokémon added to the roster starts with an empty bank"
+module = "arm9"
+address = 0x02056120
+expect = 0xEB0016F0
+kind = "call"
+target = "AddToRoster"
+
+[[hook]]
+purpose = "Exp All: a Pokémon added to the roster starts with an empty bank"
+module = "arm9"
+address = 0x0205BC2C
+expect = 0xEB00002D
+kind = "call"
+target = "AddToRoster"
+
+[[hook]]
+purpose = "Exp All: a Pokémon added to the roster starts with an empty bank"
+module = "arm9"
+address = 0x0205D228
+expect = 0xEBFFFAAE
+kind = "call"
+target = "AddToRoster"
+
+[[hook]]
+purpose = "Exp All: a Pokémon added to the roster starts with an empty bank"
+module = "overlay1"
+address = 0x0217FDB8
+expect = 0xEBFB6FCA
+kind = "call"
+target = "AddToRoster"
+
+[[hook]]
+purpose = "Exp All: a Pokémon added to the roster starts with an empty bank"
+module = "overlay1"
+address = 0x0217FEFC
+expect = 0xEBFB6F79
+kind = "call"
+target = "AddToRoster"
+
+[[hook]]
+purpose = "Exp All: a Pokémon that evolves in town keeps its bank"
+module = "arm9"
+address = 0x0205D26C
+expect = 0xEBFFFFB1
+kind = "call"
+target = "EvolveKeepingBank"
+
+[[hook]]
+purpose = "Exp All: Shedinja, made when Nincada evolves, starts with an empty bank"
+module = "arm9"
+address = 0x0205D2A8
+expect = 0xEBFFFFA2
+kind = "call"
+target = "EvolveKeepingBank"
+
+[[hook]]
+purpose = "Red's exclusive Pokémon appear in Blue, in new and existing saves, as Blue's do in the Red fork: every exclusive counts as unlocked"
+module = "arm9"
+address = 0x02069BD0
+expect = 0xE3A03000
+kind = "word"
+value = 0xE3A00001
+
+[[hook]]
+purpose = "Red's exclusive Pokémon appear in Blue: return at once"
+module = "arm9"
+address = 0x02069BD4
+expect = 0xE59F2034
+kind = "word"
+value = 0xE12FFF1E
+
+[[hook]]
+purpose = "Munchlax appears in any dungeon, 1 in 2048 wild Pokémon, as in Red's base patch"
+module = "overlay1"
+address = 0x021419D4
+expect = 0xE92D4030
+kind = "branch"
+target = "PickFloorMonsterHook"
+
+[[hook]]
+purpose = "Munchlax grows like Wailmer, as in Red's base patch"
+module = "arm9"
+address = 0x0205A8BC
+expect = 0xE1A06001
+kind = "call"
+target = "LevelUpSpeciesHook"
+
+[[hook]]
+purpose = "Exp All: a new game starts with no banks"
+module = "arm9"
+address = 0x02019490
+expect = 0xEB010B83
+kind = "call"
+target = "ClearRosterAndBanks"
+
+[[hook]]
+purpose = "Rematches: Skarmory and Team Meanies fight again after the story"
+module = "overlay1"
+address = 0x021A67B8
+expect = 0xE59F0014
+kind = "branch"
+target = "BossRematchHook"
+
+[[hook]]
+purpose = "Rematches: beating Skarmory again completes Mt. Steel"
+module = "overlay1"
+address = 0x021A5E4C
+expect = 0xEA000097
+kind = "branch"
+target = "BossRematchFaintHook"
+
+[[hook]]
+purpose = "Rematches: Latios stays in its room after the story while neither twin is on the roster"
+module = "overlay1"
+address = 0x021AC1B8
+expect = 0xEBFF4C56
+kind = "call"
+target = "KeepLatiosForRematch"
+
+[[hook]]
+purpose = "Rematches: Latios challenges the team after the story"
+module = "overlay1"
+address = 0x021A6358
+expect = 0xEB00170D
+kind = "call"
+target = "ShowLatiosAfterStory"
+
+[[hook]]
+purpose = "Rematches: Latias joins with a Latios that joins in the rematch"
+module = "overlay1"
+address = 0x02186EB8
+expect = 0xEBFF59BA
+kind = "call"
+target = "LogJoinWithTwinHook"
+
+[[hook]]
+purpose = "Jirachi's wish: the list of wishes, with shiny starters"
+module = "overlay1"
+address = 0x021AD54C
+expect = 0x021BD55C
+kind = "word"
+value = "gJirachiWishes"
+
+[[hook]]
+purpose = "Jirachi's wish: grant the wish for shiny starters"
+module = "overlay1"
+address = 0x021AD4E0
+expect = 0xE59F00A4
+kind = "branch"
+target = "JirachiWishHook"
+
+[[hook]]
+purpose = "Item colors: give items their group's palette and icon once the item table loads"
+module = "arm9"
+address = 0x0200E0E4
+expect = 0xEB014BF5
+kind = "call"
+target = "LoadItemParametersWithColors"
+
+[[hook]]
+purpose = "Item colors: black TM and held item icons after a dungeon's icons load"
+module = "arm9"
+address = 0x0206A9E0
+expect = 0xEB036014
+kind = "call"
+target = "LoadDungeonIconsWithBlack"
+
+[[hook]]
+purpose = "Item colors: the rainbow item palette in the empty 14th shared palette"
+module = "arm9"
+address = 0x0206ABB4
+expect = 0xEB045710
+kind = "call"
+target = "LoadDungeonPaletteFileWithItemPalette"
+
+[[hook]]
+purpose = "Item colors: a floor's sprite palettes include the 14th"
+module = "overlay1"
+address = 0x02143A6C
+expect = 0xE35400D0
+kind = "word"
+value = 0xE35400E0
+
+[[hook]]
+purpose = "Item colors: the top screen's copy of the sprite palettes includes the 14th"
+module = "overlay1"
+address = 0x02143840
+expect = 0xE35400D0
+kind = "word"
+value = 0xE35400E0
+
+[[hook]]
+purpose = "Item colors: the colored TM glyphs, in place of codes the font leaves unused"
+module = "itcm"
+address = 0x01FF8E40
+expect = 0xE92D43F0
+kind = "branch"
+target = "GetGlyphHook"
+
+[[hook]]
+purpose = "Item colors: purple in every window style, for the TM glyphs"
+module = "arm9"
+address = 0x0200A120
+expect = 0xEBFFBFA7
+kind = "call"
+target = "CopyFontPaletteWithPurple"
+
+[[hook]]
+purpose = "Item colors: cutscene color shifts tint the 14th sprite palette too"
+module = "overlay1"
+address = 0x021A4F64
+expect = 0xE35500D0
+kind = "word"
+value = 0xE35500E0
