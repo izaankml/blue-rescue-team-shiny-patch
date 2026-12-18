@@ -1,10 +1,10 @@
 """Ways to set up a dungeon floor for a check: call the game's functions and move Pokémon."""
 
-from game import DUNGEON_POINTER, MAP_WIDTH, TILE_SIZE, TILES_OFFSET, Game, patch_symbols
+from game import DUNGEON_POINTER, MAP_WIDTH, TILE_SIZE, TILES_OFFSET, Game, free_memory, patch_symbols
 
 INPUT_LOOP_HOOK = 0x0216F1CC
 # Free memory for code and arguments
-STUB = 0x023B1100
+STUB = free_memory()[0]
 STUB_DATA = STUB + 0x70
 
 WILD_POKEMON_OFFSET = 0x11324

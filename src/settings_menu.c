@@ -1,7 +1,10 @@
 // The settings menu: choices on the touch screen, help for the selected row on the top screen.
+// Its last entry opens a page with the patch's buttons and credits.
 
+#include "button_icons.h"
 #include "settings.h"
 #include "settings_menu.h"
+#include "version.h"
 
 #define ROW_TEXT_X 8
 #define TITLE_TEXT_X 16
@@ -37,11 +40,35 @@ enum SettingsRow
     ROW_COUNT,
 };
 
+// The entry below the settings has no choices.
+#define ENTRY_INFO ROW_COUNT
+#define ENTRY_COUNT (ROW_COUNT + 1)
+#define INFO_TITLE "Buttons and credits"
+
+#define MENU_WINDOW_Y 2
+#define MENU_WINDOW_WIDTH 28
+#define INFO_WINDOW_WIDTH 26
+#define INFO_WINDOW_HEIGHT 17
+#define INFO_FIRST_LINE_Y 17
+#define INFO_ITEM_HEIGHT 44
+
+_Static_assert(INFO_WINDOW_WIDTH * INFO_WINDOW_HEIGHT <= MAX_WINDOW_TILES, "The info page has to fit in the windows' tiles");
+_Static_assert(MENU_WINDOW_Y + INFO_WINDOW_HEIGHT + 1 <= CLEARED_WINDOW_ROWS, "The info page's frame has to be cleared");
+
 enum MenuPage
 {
     PAGE_SETTINGS,
     PAGE_CUSTOM_RATES,
     PAGE_EDIT_RATE,
+    PAGE_INFO,
+};
+
+// Follows one tap from start to end, so the tap that opens a page does not also close it.
+enum TapStep
+{
+    TAP_STEP_WAITING_FOR_RELEASE,
+    TAP_STEP_READY,
+    TAP_STEP_TOUCHED,
 };
 
 typedef struct Choice
@@ -163,11 +190,22 @@ static const TapZone sTapZones[] = {
     TAP_CHOICE(ROW_PERSISTENT_PARTY, 1, COLUMN_2, 28),
     TAP_CHOICE(ROW_NO_WIND_WAIT, 0, COLUMN_1, 28),
     TAP_CHOICE(ROW_NO_WIND_WAIT, 1, COLUMN_2, 28),
+    TAP_CHOICE(ENTRY_INFO, 0, ROW_TEXT_X, 100),
     {0},
 };
 
 static const WindowHeader sSettingsHeader = {.count = 1, .width = 9};
 static const WindowHeader sCustomRatesHeader = {.count = 1, .width = 13};
+static const WindowHeader sInfoHeader = {.count = 1, .width = 9};
+
+static const char *const sNewButtons[] = {
+    ICON_START " or~2c with GBA controls~2c " ICON_L "+" ICON_START "\n"
+    "In a dungeon: switch team control\nbetween auto and manual.",
+    ICON_L "+" ICON_A ICON_B ICON_X ICON_Y "\n"
+    "In a dungeon: use a move. Holding " ICON_L "\nshows your moves.",
+    ICON_A "+" ICON_B "+" ICON_START "+" ICON_SELECT "\n"
+    "Restart the game without saving.",
+};
 
 typedef struct SettingsMenu
 {
@@ -176,6 +214,7 @@ typedef struct SettingsMenu
     uint8_t helpRow;
     uint8_t helpChoice;
     uint8_t tappedZone;
+    uint8_t tapStep;
     MenuInput settingsInput;
     MenuInput ratesInput;
     NumberInput numberInput;
@@ -229,14 +268,17 @@ static void ClearTemplates(WindowTemplates *templates)
     }
 }
 
-static void ShowMenuWindow(int32_t width, int32_t entryCount, int32_t entryHeight, const WindowHeader *header)
+static int32_t CalcMenuHeight(int32_t entryCount, int32_t entryHeight)
 {
-    int32_t height = CalcEntriesTotalHeight(entryCount, entryHeight) + 2;
+    return CalcEntriesTotalHeight(entryCount, entryHeight) + 2;
+}
 
+static void ShowMenuWindow(int32_t width, int32_t height, const WindowHeader *header)
+{
     ClearTemplates(&sMenu.windows);
     sMenu.windows.id[0] = (WindowTemplate){
         .type = WINDOW_TYPE_WITH_HEADER,
-        .pos = {1, 2},
+        .pos = {1, MENU_WINDOW_Y},
         .width = width,
         .height = height,
         .totalHeight = height,
@@ -298,13 +340,42 @@ static void DrawRateHelp(int32_t rate, int32_t line)
     }
 }
 
+static void DrawInfoHelp(void)
+{
+    BeginHelp(INFO_TITLE);
+    PrintText(
+        TOP_WINDOW_ID, ROW_TEXT_X, 2 * HELP_LINE_HEIGHT - 4,
+        "The buttons this patch adds~2c and who\nmade it."
+    );
+    EndHelp("A: Open     B: Close");
+}
+
+static void DrawCredits(void)
+{
+    BeginHelp("Shiny Patch+ v" PATCH_VERSION);
+    PrintText(
+        TOP_WINDOW_ID, ROW_TEXT_X, 2 * HELP_LINE_HEIGHT - 6,
+        "Based on the Shiny Patch for Red\nRescue Team by jtjanecek and the\nRogue Rescue Team developers.\n"
+        "Team control follows the one by\nCipnit~2c and the move shortcuts those\nby Frostbyte~2c for Explorers of Sky.\n"
+        "Made for emulators. Not tested on a\nreal Nintendo DS."
+    );
+    EndHelp("B: Back");
+}
+
 static void DrawSettingsHelp(void)
 {
     int32_t rowIndex = sMenu.settingsInput.menuIndex;
     const SettingsRowInfo *row = &sRows[rowIndex];
-    int32_t choice = GetChoice(row);
-    int32_t line = 2 + CountLines(row->help) + 1;
+    int32_t choice;
+    int32_t line;
 
+    if (rowIndex == ENTRY_INFO) {
+        sMenu.helpRow = rowIndex;
+        DrawInfoHelp();
+        return;
+    }
+    choice = GetChoice(row);
+    line = 2 + CountLines(row->help) + 1;
     sMenu.helpRow = rowIndex;
     sMenu.helpChoice = choice;
 
@@ -355,14 +426,15 @@ static void DrawSettings(void)
         }
         AddDoubleUnderScoreHighlight(0, chosen->x, y + UNDERLINE_OFFSET, GetStringLineWidth(chosen->text), COLOR_WHITE);
     }
+    PrintText(0, ROW_TEXT_X, GetMenuEntryYCoord(&sMenu.settingsInput, ENTRY_INFO), INFO_TITLE);
     EndWindowText(0);
 }
 
 static void OpenSettingsPage(int32_t selectedRow)
 {
     sMenu.page = PAGE_SETTINGS;
-    ShowMenuWindow(28, ROW_COUNT, MENU_ENTRY_HEIGHT, &sSettingsHeader);
-    CreateMenuOnWindow(&sMenu.settingsInput, ROW_COUNT, ROW_COUNT, 0);
+    ShowMenuWindow(MENU_WINDOW_WIDTH, CalcMenuHeight(ENTRY_COUNT, MENU_ENTRY_HEIGHT), &sSettingsHeader);
+    CreateMenuOnWindow(&sMenu.settingsInput, ENTRY_COUNT, ENTRY_COUNT, 0);
     sMenu.settingsInput.menuIndex = selectedRow;
     DrawSettings();
     DrawSettingsHelp();
@@ -409,10 +481,27 @@ static void DrawCustomRates(void)
 static void OpenCustomRatesPage(void)
 {
     sMenu.page = PAGE_CUSTOM_RATES;
-    ShowMenuWindow(28, SHINY_GROUP_COUNT, TWO_LINE_MENU_ENTRY_HEIGHT, &sCustomRatesHeader);
+    ShowMenuWindow(
+        MENU_WINDOW_WIDTH, CalcMenuHeight(SHINY_GROUP_COUNT, TWO_LINE_MENU_ENTRY_HEIGHT), &sCustomRatesHeader
+    );
     CreateMenuOnWindowTwoLinesEntry(&sMenu.ratesInput, SHINY_GROUP_COUNT, SHINY_GROUP_COUNT, 0);
     DrawCustomRates();
     DrawCustomRatesHelp();
+}
+
+static void OpenInfoPage(void)
+{
+    sMenu.page = PAGE_INFO;
+    sMenu.tapStep = TAP_STEP_WAITING_FOR_RELEASE;
+    ShowMenuWindow(INFO_WINDOW_WIDTH, INFO_WINDOW_HEIGHT, &sInfoHeader);
+    ClearWindow(0);
+    BeginWindowText(0);
+    PrintText(0, TITLE_TEXT_X, 0, "New buttons");
+    for (uint32_t item = 0; item < sizeof(sNewButtons) / sizeof(sNewButtons[0]); item++) {
+        PrintText(0, ROW_TEXT_X, INFO_FIRST_LINE_Y + item * INFO_ITEM_HEIGHT, sNewButtons[item]);
+    }
+    EndWindowText(0);
+    DrawCredits();
 }
 
 static void ChangeChoice(const SettingsRowInfo *row, int32_t choice)
@@ -434,7 +523,7 @@ static void MoveCursor(MenuInput *menu)
     }
 }
 
-// Handles a tap on one of the choices. Returns whether there was one.
+// Handles a tap on one of the choices or on the info entry. Returns whether there was one.
 static bool TapChoice(void)
 {
     int32_t zone = GetTappedZone(&sMenu.settingsInput, sTapZones);
@@ -447,13 +536,36 @@ static bool TapChoice(void)
         return false;
     }
     sMenu.settingsInput.menuIndex = (zone - 1) / MAX_CHOICES;
-    row = &sRows[sMenu.settingsInput.menuIndex];
+    if (sMenu.settingsInput.menuIndex == ENTRY_INFO) {
+        PlayMenuSoundEffect(MENU_SOUND_ACCEPT);
+        OpenInfoPage();
+        return true;
+    }
+    row =&sRows[sMenu.settingsInput.menuIndex];
     if (GetChoice(row) != choice) {
         ChangeChoice(row, choice);
     }
     else if (row->value == &gSettings.shinyRate && choice == SHINY_RATE_CUSTOM) {
         PlayMenuSoundEffect(MENU_SOUND_ACCEPT);
         OpenCustomRatesPage();
+    }
+    return true;
+}
+
+// Returns false if the player closes the menu from the info entry.
+static bool UpdateInfoEntry(const MenuInput *menu)
+{
+    if (gRealInputs.pressed & BUTTON_A) {
+        PlayMenuSoundEffect(MENU_SOUND_ACCEPT);
+        OpenInfoPage();
+        return true;
+    }
+    if ((gRealInputs.pressed & BUTTON_B) || menu->touchScreen.back) {
+        PlayMenuSoundEffect(MENU_SOUND_BACK);
+        return false;
+    }
+    if (menu->menuIndex != sMenu.helpRow) {
+        DrawSettingsHelp();
     }
     return true;
 }
@@ -471,6 +583,9 @@ static bool UpdateSettingsPage(void)
             DrawSettingsHelp();
         }
         return true;
+    }
+    if (menu->menuIndex == ENTRY_INFO) {
+        return UpdateInfoEntry(menu);
     }
 
     row = &sRows[menu->menuIndex];
@@ -536,6 +651,31 @@ static void UpdateEditRatePage(void)
     }
 }
 
+// Whether the player tapped the screen and let go. A finger still down from opening the page does not count.
+static bool ScreenWasTapped(void)
+{
+    Position touch;
+    bool isTouched;
+
+    GetTouchPosition(&touch);
+    isTouched = touch.x != TOUCH_POSITION_NONE;
+    if (sMenu.tapStep == TAP_STEP_TOUCHED) {
+        return !isTouched;
+    }
+    if (isTouched != (sMenu.tapStep == TAP_STEP_WAITING_FOR_RELEASE)) {
+        sMenu.tapStep++;
+    }
+    return false;
+}
+
+static void UpdateInfoPage(void)
+{
+    if ((gRealInputs.pressed & (BUTTON_A | BUTTON_B)) || ScreenWasTapped()) {
+        PlayMenuSoundEffect(MENU_SOUND_BACK);
+        OpenSettingsPage(ENTRY_INFO);
+    }
+}
+
 void OpenSettingsMenu(ShowWindowsFunction showWindows, int32_t helpWindowX)
 {
     sMenu.showWindows = showWindows;
@@ -571,6 +711,9 @@ bool UpdateSettingsMenu(void)
             return true;
         case PAGE_EDIT_RATE:
             UpdateEditRatePage();
+            return true;
+        case PAGE_INFO:
+            UpdateInfoPage();
             return true;
         default:
             return UpdateSettingsPage();

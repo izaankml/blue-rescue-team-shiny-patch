@@ -3,7 +3,7 @@
 #include "menu.h"
 #include "roster.h"
 
-#define WINDOW_TILE_WORDS (0x3B00 / 4)
+#define WINDOW_TILE_WORDS (MAX_WINDOW_TILES * 32 / 4)
 #define WINDOW_TILEMAP_WORDS (2 * 0x1000 / 4) // One for text and one for the window background
 #define WINDOW_STATE_WORDS (MAX_WINDOWS * 0x48 / 4)
 #define TOP_SCREEN_TILES ((uint32_t *)0x06200000)

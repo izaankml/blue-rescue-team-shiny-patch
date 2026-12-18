@@ -176,6 +176,7 @@ BeginWindowText                 = 0x02003ED4;
 ShowTopWindows                  = 0x0200508C;
 PlayMenuSoundEffect             = 0x02018640;
 GetTappedZone                   = 0x02019F5C;
+GetTouchPosition                = 0x02064CD0;
 DrawNumberInput                 = 0x0201A7D4;
 UpdateNumberInput               = 0x0201A8DC;
 StartNumberInput                = 0x0201AA2C;

@@ -4,7 +4,7 @@
    zeroed memory (0x020EBCC0 to 0x02141960), so it starts empty at every boot. */
 MEMORY
 {
-    PATCH (rwx) : ORIGIN = 0x021C3000, LENGTH = 64K
+    PATCH (rwx) : ORIGIN = 0x021C3000, LENGTH = 96K
     OLD_ROSTER (rw) : ORIGIN = 0x02135560, LENGTH = 0x6990
 }
 

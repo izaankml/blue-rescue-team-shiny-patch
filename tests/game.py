@@ -44,6 +44,10 @@ FIRST_FREE_SCENE = (3, 2)
 # Presses that finish the dialogue that opens that scene, with a wide margin. About ten are needed.
 FIRST_FREE_SCENE_PRESSES = 60
 
+# The game takes this much memory after the patch's at startup, and leaves the rest alone.
+GAME_STARTUP_ALLOCATIONS = 0x1DE100
+FREE_MEMORY_END = 0x023E0000
+
 DUNGEON_POINTER = 0x020EB994
 LEADER_TURN_CODE = 0x02149F14
 LEADER_TURN_WORD = 0xE92D4030
@@ -68,6 +72,11 @@ DIRECTIONS = {"UP": (0, -1), "DOWN": (0, 1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 def patch_symbols() -> dict[str, int]:
     output = subprocess.run(["arm-none-eabi-nm", str(PATCH_ELF)], capture_output=True, text=True, check=True).stdout
     return {line.split()[2]: int(line.split()[0], 16) for line in output.splitlines()}
+
+
+def free_memory() -> tuple[int, int]:
+    """The start and end of the memory that neither the patch nor the game uses. Checks put code there."""
+    return patch_symbols()["patch_reserve_end"] + GAME_STARTUP_ALLOCATIONS, FREE_MEMORY_END
 
 
 def opening_name(rom_path: Path, variant: str, code: tuple[Path, ...]) -> str:

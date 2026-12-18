@@ -4,6 +4,10 @@
 #include "dungeon.h"
 
 #define MAX_WINDOWS 4
+// The windows on one screen share this many tiles. The game does not check for more.
+#define MAX_WINDOW_TILES 472
+// Only this many rows of the touch screen are cleared when its windows change, frames included.
+#define CLEARED_WINDOW_ROWS 20
 // Windows on the top screen follow those on the touch screen.
 #define TOP_WINDOW_ID MAX_WINDOWS
 #define MENU_ENTRY_HEIGHT 12
@@ -109,6 +113,7 @@ typedef struct MenuItem
 } MenuItem;
 
 #define TAP_ROW(index) (1000 + (index))
+#define TOUCH_POSITION_NONE -1
 
 // A list of zones ends with an id of 0.
 typedef struct TapZone
@@ -177,6 +182,8 @@ void MenuScrollLeft(MenuInput *menu);
 void MenuScrollRight(MenuInput *menu);
 int32_t GetKeyPress(MenuInput *menu);
 int32_t GetTappedZone(MenuInput *menu, const TapZone *zones);
+// Both coordinates are TOUCH_POSITION_NONE while nothing touches the screen.
+void GetTouchPosition(Position *position);
 void PlayMenuSoundEffect(int32_t sound);
 
 void StartNumberInput(NumberInput *input);

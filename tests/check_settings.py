@@ -1,5 +1,5 @@
-"""Plays the patched ROM from a new game and checks the setup question, the settings menu in a dungeon,
-and the wind wait. The settings in town and in the save are in check_settings_town.py."""
+"""Plays the patched ROM from a new game and checks the setup question, the settings menu in a dungeon
+with its info page, and the wind wait. The settings in town and in the save are in check_settings_town.py."""
 
 from checks import check, finish
 from game import DEFAULT_SETTINGS as DEFAULTS
@@ -11,6 +11,13 @@ WIND_TURNS_OFFSET = 0x656
 WIND_PHASE_OFFSET = 0x66A
 
 SETUP_AWAITING_ANSWER = 1
+
+# SettingsMenu in src/settings_menu.c
+MENU_PAGE_OFFSET = 4
+MENU_HELP_ROW_OFFSET = 5
+PAGE_INFO = 3
+INFO_ENTRY = 7
+WINDOW_BLEND_REGISTER = 0x04000052
 
 
 def check_new_game(game: Game) -> None:
@@ -61,6 +68,34 @@ def check_dungeon_menu(game: Game) -> None:
     check("the dungeon goes on after the menu closes", game.awaiting_move())
 
 
+def check_info_page(game: Game) -> None:
+    menu = patch_symbols()["sMenu"]
+    blend = game.read_u16(WINDOW_BLEND_REGISTER)
+
+    def is_open() -> bool:
+        return game.read_u8(menu + MENU_PAGE_OFFSET) == PAGE_INFO
+
+    def entry_is_selected() -> bool:
+        return game.read_u8(menu + MENU_HELP_ROW_OFFSET) == INFO_ENTRY
+
+    game.press("X", hold=4, settle=30)
+    for key in ("DOWN", "DOWN", "DOWN", "A", "UP", "A", "UP", "A"):
+        game.press(key, hold=4, settle=30)
+    check("the info page opens from the last entry", is_open())
+    # A window larger than the game has room for overwrites the setting that makes windows see-through.
+    check("the info page leaves the game's window settings alone", game.read_u16(WINDOW_BLEND_REGISTER) == blend)
+    game.press("B", hold=4, settle=30)
+    check("B goes back from the info page to its entry", not is_open() and entry_is_selected())
+    game.tap(40, 58 + 12 * 7 - 5, hold=20, settle=30)
+    check("a tap opens the info page and letting go does not close it", is_open())
+    game.tap(100, 100, hold=10, settle=30)
+    check("another tap closes it", not is_open() and entry_is_selected())
+    for _ in range(3):
+        game.press("B", hold=4, settle=40)
+    game.wait_for_move()
+    check("the info page changes no settings", game.settings() == DEFAULTS)
+
+
 def check_wind_wait(game: Game) -> None:
     dungeon = game.read_u32(DUNGEON_POINTER)
 
@@ -85,6 +120,7 @@ def main() -> None:
     check_new_game(game)
     game.play_story_to_first_dungeon()
     check_dungeon_menu(game)
+    check_info_page(game)
     check_wind_wait(game)
     finish()
 

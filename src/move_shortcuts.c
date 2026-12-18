@@ -2,19 +2,10 @@
 // Move Shortcuts for Explorers of Sky: holding L lists the moves beside their
 // buttons and holds back every other control except throwing with R.
 
+#include "button_icons.h"
 #include "dungeon_menu.h"
 #include "menu.h"
 #include "move_shortcuts.h"
-
-#define ICON_L "\x87" "t"
-#define ICON_R "\x84\x86"
-#define ICON_A "\x87" "P"
-#define ICON_B "\x87" "Q"
-#define ICON_X "\x83\xc6"
-#define ICON_Y "\x83\xc7"
-#define ICON_DPAD "\x87" "R"
-#define ICON_START "\x87" "S\x87" "q"
-#define ICON_SELECT "\x87" "r\x87" "s"
 
 #define ICON_COLUMN_X 7
 #define MOVE_COLUMN_X 12

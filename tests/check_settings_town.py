@@ -5,7 +5,7 @@ Writes the savestate that check_soft_reset.py loads.
 
 from checks import check, finish
 from game import DEFAULT_SETTINGS as DEFAULTS
-from game import PATCHED_ROM, PROJECT, Game, patch_symbols
+from game import PATCHED_ROM, PROJECT, Game, free_memory, patch_symbols
 
 TOWN_MENU_POINTER = 0x020EADC8
 RECRUITS_POINTER = 0x020EAF94
@@ -17,7 +17,6 @@ RECRUIT_ON_TEAM = 2
 # The town's Others menu and Wigglytuff's shop are run through the same three functions each.
 OTHERS_START, OTHERS_UPDATE, OTHERS_CLOSE = 0x0202B3D4, 0x0202B358, 0x0202B324
 SHOP_START, SHOP_UPDATE, SHOP_CLOSE = 0x020323A0, 0x020322C4, 0x02032280
-UNUSED_CODE_MEMORY = 0x023B1100
 
 CHANGED = (3, 2, 0, 0, 1, 0, 1, 100, 8192, 1)
 STATE = PROJECT / "build" / "check_settings_town.dst"
@@ -72,7 +71,8 @@ def check_persistent_party(game: Game) -> None:
     symbols = patch_symbols()
     recruits = game.read_u32(RECRUITS_POINTER)
     added = (RECRUIT_COUNT - 2, RECRUIT_COUNT - 1)
-    stub, result = UNUSED_CODE_MEMORY, UNUSED_CODE_MEMORY + 0x40
+    stub = free_memory()[0]
+    result = stub + 0x40
     original = game.read_u32(OTHERS_START)
 
     def members_on_team() -> list[int]:

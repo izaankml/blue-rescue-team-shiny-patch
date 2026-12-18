@@ -11,14 +11,13 @@ from game import (
     PROJECT,
     TERRAIN_FLOOR,
     Game,
+    free_memory,
     in_main_memory,
     patch_symbols,
 )
 
 SHOTS = PROJECT / "build" / "shots"
 GAME_OPTIONS_POINTER = 0x020EAFA4
-# Left over after the game's two startup allocations, so the patch can grow into it.
-UNUSED_MEMORY = (0x023B1100, 0x023E0000)
 VISUAL_FLAG_SHINY = 0x8000
 
 def leader_species(game: Game) -> int:
@@ -40,7 +39,7 @@ def open_step(game: Game, species: int) -> str:
 
 
 def unused_memory_is_clear(game: Game) -> bool:
-    return all(game.read_u32(address) == 0 for address in range(*UNUSED_MEMORY, 4))
+    return all(game.read_u32(address) == 0 for address in range(*free_memory(), 4))
 
 
 def check_toggle(game: Game, manual: int) -> None:
