@@ -49,6 +49,19 @@ GetLeaderActionId               = 0x02171430;
 GetLeaderActionContainer        = 0x02171448;
 AskToQuickSave                  = 0x02179624;
 
+/* Portraits */
+gFileSlots                      = 0x020F85E8;
+gLastFileSlot                   = 0x020EA168;
+OpenOriginalPortrait            = 0x0205ACB4;
+LoadFileData                    = 0x02009658;
+CutsceneGetPartner              = 0x021A595C;
+
+/* Any starter */
+LoadTalkText                    = 0x0217DF50;
+gHasScriptCues                  = 0x02166178;
+gScriptCues                     = 0x02166268;
+ResetCuesAfterEntry             = 0x02150EF8;
+
 /* Auto-pilot */
 gLatestInputs                   = 0x020F5CB0;
 GetTile                         = 0x02152574;
@@ -168,7 +181,6 @@ HandlePartnerMenuInput          = 0x020592C0;
 ClosePartnerMenu                = 0x0205925C;
 GetMonSpecies                   = 0x0205B1AC;
 CopyMonsterNameToBuffer         = 0x0205B2A0;
-OpenPortraitFile                = 0x0205AC60;
 CloseFile                       = 0x02009498;
 gWindows                        = 0x020EDDEC;
 DrawPortraitOnTilemap           = 0x01FF9088;

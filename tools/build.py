@@ -16,6 +16,8 @@ BASE_ROM = PROJECT / "roms" / "baserom.nds"
 PATCHED_ROM = BUILD / "blue_shiny.nds"
 BASE_SHA1 = "503edef4fe6088bca00616efcac3b13da90cd105"
 PATCH_ADDRESS = 0x021C3000
+PORTRAITS = PROJECT / "assets" / "portraits.bin"
+PORTRAIT_ARCHIVE = "monster.sbin"
 PATCHED_OVERLAYS = (0, 1, 62)  # Town, dungeon, and Frigid Cavern's map
 ITCM_ADDRESS = 0x01FF8000  # Fast instruction memory, filled from the main program at boot
 
@@ -114,6 +116,8 @@ def main() -> None:
     rom.arm9 = bytes(main_code.save())
     for number, code in overlay_code.items():
         rom.files[overlays[number].fileID] = bytes(code)
+    # The archive's own index stays as it is. src/portraits.c finds what lies after the original files.
+    rom.setFileByName(PORTRAIT_ARCHIVE, rom.getFileByName(PORTRAIT_ARCHIVE) + PORTRAITS.read_bytes())
     PATCHED_ROM.write_bytes(rom.save())
     print(f"{PATCHED_ROM.name}: {len(patch_code)} bytes of code, {bss_size} bytes of variables, {hook_count} hooks")
 

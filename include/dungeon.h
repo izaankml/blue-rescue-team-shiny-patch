@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #define MAX_TEAM_MEMBERS 4
+#define MAX_DUNGEON_POKEMON 20
 #define MAX_MON_MOVES 4
 
 #define MOVEMENT_FLAG_SKIP_NEXT_TURN 0x4000
@@ -245,7 +246,9 @@ typedef struct Dungeon
     int16_t fixedRoomNumber; // 0 on a generated floor
     uint8_t unk34B6[0xDE5E];
     Entity *teamPokemon[MAX_TEAM_MEMBERS];
-    uint8_t unk11324[0x4C58];
+    uint8_t unk11324[0x40];
+    Entity *allPokemon[MAX_DUNGEON_POKEMON]; // The team first, then the wild ones
+    uint8_t unk113B4[0x4BC8];
     OpenedFile *paletteFile; // The 14 palettes that sprites share
     uint8_t unk15F80[0x32];
     bool isTurningInPlace; // The player is choosing a direction to face
@@ -261,6 +264,7 @@ _Static_assert(offsetof(EntityInfo, burnStatus) == 0x9B, "EntityInfo.burnStatus"
 _Static_assert(offsetof(EntityInfo, cringeStatus) == 0xAC, "EntityInfo.cringeStatus");
 _Static_assert(offsetof(EntityInfo, belly) == 0x10E, "EntityInfo.belly");
 _Static_assert(offsetof(Dungeon, floor) == 0x63D, "Dungeon.floor");
+_Static_assert(offsetof(Dungeon, allPokemon) == 0x11364, "Dungeon.allPokemon");
 _Static_assert(offsetof(Dungeon, isTurningInPlace) == 0x15FB2, "Dungeon.isTurningInPlace");
 _Static_assert(offsetof(EntityInfo, joinedAt) == 0x40, "EntityInfo.joinedAt");
 _Static_assert(offsetof(EntityInfo, action) == 0x42, "EntityInfo.action");

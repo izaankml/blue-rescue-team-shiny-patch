@@ -22,19 +22,20 @@ def call_in_dungeon(game: Game, function: int, *arguments: int) -> int:
     result = STUB + 0x60
     words = (
         0xE92D500F,  # push {r0-r3, r12, lr}
-        0xE59F0028,  # ldr r0, first argument
-        0xE59F1028,  # ldr r1, second argument
-        0xE59F2028,  # ldr r2, third argument
-        0xE59FC028,  # ldr r12, function
+        0xE59F002C,  # ldr r0, first argument
+        0xE59F102C,  # ldr r1, second argument
+        0xE59F202C,  # ldr r2, third argument
+        0xE59F302C,  # ldr r3, fourth argument
+        0xE59FC02C,  # ldr r12, function
         0xE12FFF3C,  # blx r12
-        0xE59F1024,  # ldr r1, result address
+        0xE59F1028,  # ldr r1, result address
         0xE5810000,  # str r0, [r1]
-        0xE59F0020,  # ldr r0, original instruction
-        0xE59F1020,  # ldr r1, its address
+        0xE59F0024,  # ldr r0, original instruction
+        0xE59F1024,  # ldr r1, its address
         0xE5810000,  # str r0, [r1]
         0xE8BD500F,  # pop {r0-r3, r12, lr}
-        0xE59FF018,  # ldr pc, MoveShortcutsHook
-        *(*arguments, 0, 0, 0)[:3],
+        0xE59FF01C,  # ldr pc, MoveShortcutsHook
+        *(*arguments, 0, 0, 0, 0)[:4],
         function,
         result,
         original,

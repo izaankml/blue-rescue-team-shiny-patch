@@ -4,7 +4,7 @@ A patch for the Nintendo DS game that adds shiny Pokémon, control of the whole 
 
 ## How to install
 
-You need your own copy of the USA/Australia version of Blue Rescue Team (game code APHE). The patch file contains no part of the game.
+You need your own copy of the USA/Australia version of Blue Rescue Team (game code APHE). The patch file does not contain the game.
 
 1. Check your ROM: its CRC32 is `B6C4143E`, and its SHA-1 is `503edef4fe6088bca00616efcac3b13da90cd105`.
 2. Apply the `.bps` file with a patcher that reads the BPS format, such as [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/), which runs in a browser, or Floating IPS. The patcher refuses a ROM that does not match.
@@ -21,6 +21,7 @@ Saves from the original game load with the default settings. Keep a backup of yo
 - Choose how rare they are: Purist (1 in 2048), Balanced, Parent, or your own rates from 1 in 1 to 1 in 8192, with separate rates for legendary Pokémon and for Celebi and Jirachi.
 - A notice appears when a shiny is on the floor. Every shiny you beat offers to join, and it opens its own Friend Area.
 - The summary shows whether a Pokémon is shiny.
+- Shiny Pokémon speak with shiny portraits, in town and in the scenes of a dungeon.
 - One shiny of every Pokémon fits on the team's roster at the same time.
 
 **Team control**
@@ -36,7 +37,7 @@ Saves from the original game load with the default settings. Keep a backup of yo
 - Skarmory, Team Meanies, and Latios can be fought again after the story.
 
 **Everything else**
-- Pick any Pokémon as your hero and partner, or take the personality quiz.
+- Pick any Pokémon as your hero and partner, or take the personality quiz. Pokémon without a portrait in the original game have one.
 - TMs and held items have colors on the floor and in the bag.
 - Jirachi can turn your hero and partner shiny.
 - Rename any friend from the friend list, as often as you like.
@@ -64,7 +65,8 @@ The settings are in the Shiny Patch+ menu. It opens at the start of a new game, 
 - A normal Pokémon joins only if you have its Friend Area with a free place. A shiny that joins a full Friend Area lets you choose who leaves.
 - In Manual, allies set off hidden traps, as the leader does.
 - While auto-pilot is on, the other members act by themselves, even in Manual.
-- Portraits keep their normal colors.
+- Added portraits have one expression. The original game's normal portraits keep all of theirs.
+- A hero or partner that the original game does not offer has no celebrating or sleeping pose, and stands still in those scenes.
 
 ## Build it yourself
 
@@ -86,6 +88,7 @@ The new code is in `src`. The files in `symbols` hold the addresses of the game'
 - jtjanecek and the Rogue Rescue Team developers: the Shiny Patch for Red Rescue Team, its shiny colors, and many of its features.
 - Cipnit: Complete Team Control for Explorers of Sky and Red Rescue Team, which team control follows.
 - Frostbyte: Move Shortcuts for Explorers of Sky, which the move buttons follow.
+- [PMD SpriteCollab](https://sprites.pmdcollab.org/): the added portraits. [PORTRAIT_CREDITS.md](assets/PORTRAIT_CREDITS.md) names the artist of each one. The artists' work is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so this patch may not be sold. Portraits listed there under Spike Chunsoft come from the official games.
 - The pret project's `pmd-red` decompilation: names and addresses for much of the game's code.
 - The authors of `ndspy` and `py-desmume`, which the build and the checks use.
 

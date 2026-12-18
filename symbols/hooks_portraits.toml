@@ -1,0 +1,49 @@
+# Portraits beside a dialogue: shiny ones, and normal ones for the species that the game has none for.
+
+[[hook]]
+purpose = "Portraits: whether a species has one for an expression"
+module = "arm9"
+address = 0x0205AC30
+expect = 0xE59F2024
+kind = "branch"
+target = "HasPortrait"
+
+[[hook]]
+purpose = "Portraits: open one in its normal colors"
+module = "arm9"
+address = 0x0205AC60
+expect = 0xE92D4000
+kind = "branch"
+target = "OpenPortrait"
+
+[[hook]]
+purpose = "Portraits: open the one of a speaker in town"
+module = "overlay0"
+address = 0x02145994
+expect = 0xEBFC54C6
+kind = "call"
+target = "TownPortraitHook"
+
+[[hook]]
+purpose = "Portraits: load the one of a speaker in town"
+module = "overlay0"
+address = 0x021459BC
+expect = 0xEBFB0F25
+kind = "call"
+target = "LoadPortrait"
+
+[[hook]]
+purpose = "Portraits: show the hero and the partner in town whichever species they are (nop in place of moveq r5, #0)"
+module = "overlay0"
+address = 0x02146014
+expect = 0x03A05000
+kind = "word"
+value = 0xE1A00000
+
+[[hook]]
+purpose = "Portraits: open the one of a speaker in a dungeon scene"
+module = "overlay1"
+address = 0x0215CBC0
+expect = 0xEBFBF826
+kind = "call"
+target = "ScenePortraitHook"

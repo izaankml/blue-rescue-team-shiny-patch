@@ -359,7 +359,8 @@ static void DrawCredits(void)
         TOP_WINDOW_ID, ROW_TEXT_X, 2 * HELP_LINE_HEIGHT - 6,
         "Based on the Shiny Patch for Red\nRescue Team by jtjanecek and the\nRogue Rescue Team developers.\n"
         "Team control follows the one by\nCipnit~2c and the move shortcuts those\nby Frostbyte~2c for Explorers of Sky.\n"
-        "Made for emulators. Not tested on a\nreal Nintendo DS."
+        "Portraits: PMD SpriteCollab artists.\n"
+        "Not tested on a real Nintendo DS."
     );
     EndHelp("B: Back");
 }

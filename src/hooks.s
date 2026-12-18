@@ -492,6 +492,35 @@ GetFriendAreaCapacityOriginal:
     push    {r4, r5, r6, r7, r8, lr}
     b       GetFriendAreaCapacityAfterEntry
 
+@ The code that opens a portrait in town keeps the text box's speaker in r4.
+    .global TownPortraitHook
+    .type TownPortraitHook, %function
+TownPortraitHook:
+    ldrsh   r1, [r4]
+    b       OpenTownPortrait
+
+@ A dungeon scene keeps the line of dialogue in r8, with its speaker after the first four bytes.
+    .global ScenePortraitHook
+    .type ScenePortraitHook, %function
+ScenePortraitHook:
+    ldrsh   r1, [r8, #4]
+    b       OpenScenePortrait
+
+@ The loop over the cues of a scene keeps the cue in r4, and whether anyone waited for it in r1.
+    .global FinishCueHook
+    .type FinishCueHook, %function
+FinishCueHook:
+    mov     r0, r4
+    b       FinishCue
+
+@ Replaces the first instruction of the function that clears the cues.
+    .global ResetCuesHook
+    .type ResetCuesHook, %function
+ResetCuesHook:
+    push    {lr}
+    bl      ForgetHeldCues
+    b       ResetCuesAfterEntry
+
 @ Replaces "mov r6, r1" where a species' level-up data is looked up, which keeps the species in r6.
 @ Munchlax uses Wailmer's data, as its own is a placeholder. Changes only r6 and the flags.
     .equ MONSTER_WAILMER, 345

@@ -9,7 +9,7 @@ typedef struct MonsterData
 {
     const char *name;
     uint8_t unk4[12];
-    uint16_t portraitCount; // Only some species have portraits
+    uint16_t portraits; // One bit per expression. Only some species have any
     uint8_t unk12[4];
     uint8_t friendArea;
     uint8_t unk17[7];

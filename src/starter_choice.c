@@ -2,9 +2,8 @@
 // The list is on the touch screen, and the selected Pokémon is shown on the top screen.
 
 #include "menu.h"
-#include "monster_data.h"
+#include "portraits.h"
 #include "quiz_background.h"
-#include "shiny.h"
 #include "starter_choice.h"
 
 #include "data/starter_choices.h"
@@ -30,7 +29,6 @@
 #define INFO_WINDOW_HEIGHT 18
 #define PORTRAIT_SIZE 5
 #define PORTRAIT_PALETTE 14
-#define PALETTE_COLORS 16
 #define INFO_TEXT_X 60
 #define TYPE_1_X 88
 #define TYPE_2_X 132
@@ -56,18 +54,6 @@ typedef struct QuizTracker
 _Static_assert(offsetof(QuizTracker, starter) == 0x8, "QuizTracker.starter");
 _Static_assert(offsetof(QuizTracker, state) == 0x34, "QuizTracker.state");
 
-typedef struct PortraitImage
-{
-    const uint8_t (*palette)[4]; // Red, green, blue, and an unused byte
-    const void *tiles;
-} PortraitImage;
-
-typedef struct PortraitFile
-{
-    uint8_t unk0[12];
-    const PortraitImage *images; // The first is the neutral face
-} PortraitFile;
-
 extern QuizTracker *gQuizTracker;
 extern const char *const gFormattedTypeStrings[];
 extern char gFormatBuffer_Monsters[];
@@ -79,9 +65,6 @@ int32_t RandInt(int32_t maxExclusive);
 const char *GetMonSpecies(int32_t species);
 void CopyMonsterNameToBuffer(char *buffer, int32_t species);
 int32_t GetPokemonType(int32_t species, int32_t index);
-// Returns NULL for a species without portraits.
-PortraitFile *OpenPortraitFile(int32_t species);
-void CloseFile(PortraitFile *file);
 // Takes the tilemap of the window's screen. The game's own wrappers always pass the touch screen's.
 void DrawPortraitOnTilemap(uint8_t *windows, uint16_t *tilemap, int32_t windowId, const void *tiles, int32_t palette);
 void SetTopPaletteColor(int32_t index, const uint8_t *color);
@@ -182,7 +165,7 @@ static void DrawList(void)
 
 static void DrawPortrait(int32_t species)
 {
-    PortraitFile *file = species == MONSTER_NONE ? NULL : OpenPortraitFile(species);
+    PortraitFile *file = species == MONSTER_NONE ? NULL : OpenPortrait(species);
 
     ClearWindow(PORTRAIT_WINDOW_ID);
     BeginWindowText(PORTRAIT_WINDOW_ID);
@@ -346,7 +329,7 @@ void StartWithHero(int32_t species)
 // The quiz's reveal of the hero reads the portrait without checking that the species has one.
 void ShowStarterPortraitIfAny(void)
 {
-    if (gMonsterData[gQuizTracker->starter].portraitCount != 0) {
+    if (HasPortrait(gQuizTracker->starter, 0)) {
         ShowStarterPortrait();
     }
 }

@@ -1,0 +1,41 @@
+# What the original game has only for the species it offers as the hero and the partner.
+
+[[hook]]
+purpose = "Any starter: stand still where a species lacks the pose of a scene in town"
+module = "overlay0"
+address = 0x021570CC
+expect = 0xEBFAAAFC
+kind = "call"
+target = "StartTownAnimation"
+
+[[hook]]
+purpose = "Any starter: what the leader hears from a partner in a dungeon"
+module = "overlay1"
+address = 0x0217AF74
+expect = 0xEB000BF5
+kind = "call"
+target = "LoadDungeonTalk"
+
+[[hook]]
+purpose = "Any starter: what a partner says by itself in a dungeon"
+module = "overlay1"
+address = 0x0218AD80
+expect = 0xEBFFCC72
+kind = "call"
+target = "LoadDungeonTalk"
+
+[[hook]]
+purpose = "Any starter: hold a cue in a scene that nobody waits for yet (in place of strb r5, [r10])"
+module = "overlay0"
+address = 0x021497D4
+expect = 0xE5CA5000
+kind = "call"
+target = "FinishCueHook"
+
+[[hook]]
+purpose = "Any starter: no cue is held from one scene to the next"
+module = "overlay0"
+address = 0x02150EF4
+expect = 0xE92D4000
+kind = "branch"
+target = "ResetCuesHook"

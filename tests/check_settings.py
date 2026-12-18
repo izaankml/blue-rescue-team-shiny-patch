@@ -3,7 +3,9 @@ with its info page, and the wind wait. The settings in town and in the save are 
 
 from checks import check, finish
 from game import DEFAULT_SETTINGS as DEFAULTS
-from game import DUNGEON_POINTER, PATCHED_ROM, SETUP_AWAITING_STARTER_ANSWER, Game, patch_symbols
+from game import DUNGEON_POINTER, PATCHED_ROM, PROJECT, SETUP_AWAITING_STARTER_ANSWER, Game, patch_symbols
+
+SHOTS = PROJECT / "build" / "shots"
 
 GAME_OPTIONS_POINTER = 0x020EAFA4
 
@@ -82,6 +84,7 @@ def check_info_page(game: Game) -> None:
     for key in ("DOWN", "DOWN", "DOWN", "A", "UP", "A", "UP", "A"):
         game.press(key, hold=4, settle=30)
     check("the info page opens from the last entry", is_open())
+    game.screenshot(SHOTS / "check_settings_info.png")
     # A window larger than the game has room for overwrites the setting that makes windows see-through.
     check("the info page leaves the game's window settings alone", game.read_u16(WINDOW_BLEND_REGISTER) == blend)
     game.press("B", hold=4, settle=30)

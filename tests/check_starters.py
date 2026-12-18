@@ -119,7 +119,7 @@ def check_hero_list(game: Game, step: int, menu: int) -> None:
     check(f"Charmander's portrait is drawn on the top screen in its palette ({top})", top == {PORTRAIT_PALETTE})
     check(f"and the touch screen is left as it was ({touch_before} then {touch})", touch == touch_before)
 
-    # Pidgey has no portrait. It is the first entry of the third page.
+    # Pidgey has no portrait in the original game. It is the first entry of the third page.
     game.press("R", hold=4, settle=30)
     game.press("R", hold=4, settle=30)
     for _ in range(4):
@@ -133,13 +133,17 @@ def check_hero_list(game: Game, step: int, menu: int) -> None:
         f"A makes Pidgey the hero ({tracker_species(game, STARTER_OFFSET)})",
         tracker_species(game, STARTER_OFFSET) == PIDGEY and game.read_u8(step) == SETUP_DONE,
     )
+    is_pictured = False
     for press in range(40):
         if quiz_state(game) == QUIZ_STATE_PARTNER_MENU:
             break
+        if reveals and not is_pictured:
+            game.screenshot(SHOTS / "check_starters_reveal.png")
+            is_pictured = True
         game.press("A", hold=4, settle=40)
     game.run(60)
     game.emulator.memory.register_exec(SHOW_STARTER_PORTRAIT, None)
-    check("the hero is revealed without a portrait it does not have", not reveals)
+    check("the hero is revealed with a portrait, which the original game lacks for Pidgey", len(reveals) == 1)
 
 
 def check_partner_list(game: Game, menu: int) -> None:
