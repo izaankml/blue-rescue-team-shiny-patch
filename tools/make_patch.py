@@ -76,7 +76,11 @@ def moves_between(source: bytes, target: bytes) -> list[int]:
 
 
 def match_length(source: bytes, source_position: int, target: bytes, target_position: int) -> int:
+    """How many bytes are the same from the two positions on, or 0 if they are too few to copy."""
     if source_position < 0:
+        return 0
+    start = source[source_position:source_position + SHORTEST_COPY]
+    if not target.startswith(start, target_position):
         return 0
     length = 0
     while True:
@@ -93,11 +97,12 @@ def match_length(source: bytes, source_position: int, target: bytes, target_posi
 
 
 def filler_length(target: bytes, position: int) -> int:
-    """How often the byte before the position repeats from there on."""
-    if position == 0:
+    """How often the byte before the position repeats from there on, or 0 if it is too few to copy."""
+    previous_byte = target[max(position - 1, 0):position]
+    if not previous_byte or not target.startswith(previous_byte * SHORTEST_COPY, position):
         return 0
     length = 0
-    filler = target[position - 1:position] * COMPARED_AT_ONCE
+    filler = previous_byte * COMPARED_AT_ONCE
     while True:
         part = target[position + length:position + length + COMPARED_AT_ONCE]
         if part != filler:
