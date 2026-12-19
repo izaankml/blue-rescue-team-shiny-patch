@@ -2,6 +2,7 @@
 // most species also renumber their pixels so each part picks the right color.
 
 #include "shiny.h"
+#include "spare_sprites.h"
 
 #define TILE_COPY_COUNT 160
 
@@ -11,13 +12,6 @@ typedef struct TileCopy
     const void *src;
     void *dest;
 } TileCopy;
-
-// One run of tiles in a sprite frame. A run of zero bytes ends the list.
-typedef struct SpriteTiles
-{
-    const void *pixels;
-    uint32_t byteCount;
-} SpriteTiles;
 
 // A character in town. The original game leaves the last two members listed here unused.
 typedef struct TownSprite
@@ -56,6 +50,11 @@ static const uint8_t *sTopQueuedRemap[TILE_COPY_COUNT] IN_OLD_ROSTER_BLOCK;
 static int16_t sNewTownShiny = 0;
 // The maps choose the hero's palette once and draw the hero every frame.
 static const uint8_t *sHeroRemap = NULL;
+
+const uint8_t *GetDrawingRemap(void)
+{
+    return sDrawingRemap;
+}
 
 static const uint8_t *GetShinyRemap(int32_t species)
 {

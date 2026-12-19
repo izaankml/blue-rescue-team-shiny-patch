@@ -987,7 +987,7 @@ kind = "word"
 value = 0xE3500010
 
 [[hook]]
-purpose = "No body size limit: a member put on a floor may borrow wild sprite slots"
+purpose = "No body size limit: a member put on a floor may be drawn from spare sprite memory"
 module = "overlay1"
 address = 0x0214B20C
 expect = 0xE3A05000
@@ -995,7 +995,7 @@ kind = "branch"
 target = "TeamSpawnSlotsHook"
 
 [[hook]]
-purpose = "No body size limit: the sprite tile of a member put on a floor"
+purpose = "No body size limit: the sprite slots and tile of a member put on a floor"
 module = "overlay1"
 address = 0x0214B2FC
 expect = 0xE2810040
@@ -1003,7 +1003,7 @@ kind = "call"
 target = "TeamSpawnTileHook"
 
 [[hook]]
-purpose = "No body size limit: a member restored from a quicksave may borrow wild sprite slots"
+purpose = "No body size limit: a member restored from a quicksave may be drawn from spare sprite memory"
 module = "overlay1"
 address = 0x0219F3E8
 expect = 0xE3A0C000
@@ -1011,7 +1011,7 @@ kind = "branch"
 target = "RestoreSlotsHook"
 
 [[hook]]
-purpose = "No body size limit: the sprite tile of a member restored from a quicksave"
+purpose = "No body size limit: the sprite slots and tile of a member restored from a quicksave"
 module = "overlay1"
 address = 0x0219F4AC
 expect = 0xE2810040
@@ -1019,7 +1019,7 @@ kind = "call"
 target = "RestoreTileHook"
 
 [[hook]]
-purpose = "No body size limit: a Pokémon may join after a battle if slots are free"
+purpose = "No body size limit: a Pokémon of any size may join after a battle"
 module = "overlay1"
 address = 0x021873AC
 expect = 0xE3A05000
@@ -1027,7 +1027,7 @@ kind = "branch"
 target = "RecruitSlotsHook"
 
 [[hook]]
-purpose = "No body size limit: a Pokémon may join without a battle if slots are free"
+purpose = "No body size limit: a Pokémon of any size may join without a battle"
 module = "overlay1"
 address = 0x02186A60
 expect = 0xE3A0C000
@@ -1043,12 +1043,36 @@ kind = "branch"
 target = "PackTeamSprites"
 
 [[hook]]
-purpose = "No body size limit: a team member that faints frees the slots it borrowed"
+purpose = "No body size limit: a team member that faints frees its own sprite slots"
 module = "overlay1"
 address = 0x0217F6C4
 expect = 0xE3A03000
 kind = "branch"
 target = "FaintSlotsHook"
+
+[[hook]]
+purpose = "No body size limit: the patch marks the slots of a member put on a floor"
+module = "overlay1"
+address = 0x0214B3A0
+expect = 0x021C2950
+kind = "word"
+value = "gIgnoredSlotMarks"
+
+[[hook]]
+purpose = "No body size limit: the patch marks the slots of a member restored from a quicksave"
+module = "overlay1"
+address = 0x0219F520
+expect = 0x021C2950
+kind = "word"
+value = "gIgnoredSlotMarks"
+
+[[hook]]
+purpose = "Draw a Pokémon from spare sprite memory if its tiles are there"
+module = "arm9"
+address = 0x02001AA0
+expect = 0xEB0000B8
+kind = "call"
+target = "DrawPoseAnywhere"
 
 [[hook]]
 purpose = "Exp All: count the leader's exp on the run, also at level 100"
