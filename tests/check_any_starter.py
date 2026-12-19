@@ -1,5 +1,7 @@
 """Checks the story with a hero that the original game does not offer: scenes, and what partners say in a dungeon."""
 
+from pathlib import Path
+
 from PIL import Image
 
 from check_town_menus import TEAM_BASE_MAP, finish_base
@@ -117,9 +119,9 @@ def check_talk(game: Game) -> None:
     check("an original partner keeps its own lines", texts[CHARMANDER] == read_text(game, STUB_DATA))
 
 
-def check_first_night(game: Game) -> None:
+def check_first_night(game: Game, state: Path, picture: str) -> None:
     """The team celebrates at its new base with poses that only the original starters have."""
-    game.emulator.savestate.load_file(str(STATE))
+    game.emulator.savestate.load_file(str(state))
     game.run(2)
     remove_enemies(game)
     game.clear_dungeon()
@@ -138,7 +140,7 @@ def check_first_night(game: Game) -> None:
     except RuntimeError:
         reached = False
     game.emulator.memory.register_exec(start_animation, None)
-    game.screenshot(SHOTS / "check_any_starter_base.png")
+    game.screenshot(SHOTS / picture)
     check("the story goes on to the team base", reached)
     check(
         f"the hero and the partner cheer on the way ({sorted(poses)})",
@@ -189,15 +191,51 @@ def is_bent(own: list[tuple[int, int, int]], drawn: list[tuple[int, int, int]], 
     )
 
 
-class PosingHero:
-    """The hero at the team base, who takes a pose in place of every animation the game starts."""
+class TeamSprite:
+    """The hero or the partner in town, as the game draws it."""
 
     def __init__(self, game: Game) -> None:
         self.game = game
         self.sprite = 0
         self.direction = 0
-        self.pose: int | None = None
         self.drawn_tiles: list[tuple[int, int, int]] = []
+
+    def frames_address(self) -> int:
+        return self.game.read_u32(self.sprite + FIRST_FRAME_OFFSET)
+
+    def animation_address(self, animation: int, direction: int | None = None) -> int:
+        """Where the species' own animation lies, for a direction or the way the Pokémon faces."""
+        species = self.game.read_u32(self.sprite + SPECIES_SPRITES_OFFSET)
+        directions = self.game.read_u32(self.game.read_u32(species + 4) + animation * 4)
+        return self.game.read_u32(directions + (self.direction if direction is None else direction) * 4)
+
+    def own_tiles(self, animation: int, direction: int) -> list[tuple[int, int, int]]:
+        """The tiles in the first picture of the species' own animation."""
+        picture = read_frames(self.game, self.animation_address(animation, direction))[0][1]
+        species = self.game.read_u32(self.sprite + SPECIES_SPRITES_OFFSET)
+        part = self.game.read_u32(self.game.read_u32(species) + picture * 4)
+        tiles = []
+        while (self.game.read_u16(part), self.game.read_u16(part + 2)) != LAST_PART:
+            tiles += part_tiles(self.game, part)
+            part += PART_SIZE
+        return tiles
+
+    def is_made_up(self, pose: int, direction: int) -> bool:
+        """Whether the sprite holds a pose made of the species' other animations, as long as the original one."""
+        animations, length = MADE_UP_POSES[pose]
+        frames = read_frames(self.game, self.frames_address())
+        borrowed = {
+            read_frames(self.game, self.animation_address(animation, direction))[0][1] for animation in animations
+        }
+        return {picture for _, picture, _, _ in frames} == borrowed and sum(frame[0] for frame in frames) == length
+
+
+class PosingHero(TeamSprite):
+    """The hero at the team base, who takes a pose in place of every animation the game starts."""
+
+    def __init__(self, game: Game) -> None:
+        super().__init__(game)
+        self.pose: int | None = None
         game.emulator.memory.register_exec(patch_symbols()["StartTownAnimation"], self._on_animation)
         game.emulator.memory.register_exec(DRAW_PART, self._on_part)
 
@@ -225,15 +263,6 @@ class PosingHero:
         for key in keys:
             self.game.press(key, hold=4, settle=8)
 
-    def frames_address(self) -> int:
-        return self.game.read_u32(self.sprite + FIRST_FRAME_OFFSET)
-
-    def animation_address(self, animation: int, direction: int | None = None) -> int:
-        """Where the species' own animation lies, for a direction or the way the hero faces."""
-        species = self.game.read_u32(self.sprite + SPECIES_SPRITES_OFFSET)
-        directions = self.game.read_u32(self.game.read_u32(species + 4) + animation * 4)
-        return self.game.read_u32(directions + (self.direction if direction is None else direction) * 4)
-
     def drawn(self, frame_count: int) -> set[tuple[int, int, int]]:
         """Every picture and movement shown over some frames."""
         shown = set()
@@ -242,17 +271,6 @@ class PosingHero:
             offsets = (DRAWN_POSE_OFFSET, DRAWN_X_OFFSET, DRAWN_Y_OFFSET)
             shown.add(tuple(read_s16(self.game, self.sprite + offset) for offset in offsets))
         return shown
-
-    def own_tiles(self, animation: int, direction: int) -> list[tuple[int, int, int]]:
-        """The tiles in the first picture of the species' own animation."""
-        picture = read_frames(self.game, self.animation_address(animation, direction))[0][1]
-        species = self.game.read_u32(self.sprite + SPECIES_SPRITES_OFFSET)
-        part = self.game.read_u32(self.game.read_u32(species) + picture * 4)
-        tiles = []
-        while (self.game.read_u16(part), self.game.read_u16(part + 2)) != LAST_PART:
-            tiles += part_tiles(self.game, part)
-            part += PART_SIZE
-        return tiles
 
     def bends(self, frame_count: int, direction: int, forward: int) -> Image.Image | None:
         """The picture of the hero bent over the feet in a direction, if it is shown within some frames."""
@@ -270,20 +288,21 @@ class PosingHero:
         return self.game.emulator.screenshot().convert("RGB").crop(box)
 
 
-def set_hero(game: Game, species: int, is_shiny: bool) -> None:
+def change_species(game: Game, current: int, species: int, is_shiny: bool) -> None:
+    """Makes another species of a team member, whose species is found once in the roster."""
     start = game.read_u32(ROSTER_POINTER)
     for pokemon in range(start, start + ROSTER_SIZE * POKEMON_SIZE, POKEMON_SIZE):
-        if game.read_u16(pokemon) & FLAG_EXISTS and game.read_u16(pokemon + SPECIES_OFFSET) == PIDGEOTTO:
+        if game.read_u16(pokemon) & FLAG_EXISTS and game.read_u16(pokemon + SPECIES_OFFSET) == current:
             game.write_u16(pokemon, FLAG_EXISTS | 2 | (FLAG_SHINY if is_shiny else 0))
             game.write_u16(pokemon + SPECIES_OFFSET, species)
             return
-    raise RuntimeError("the hero is not in the roster")
+    raise RuntimeError(f"Pokémon {current} is not in the roster")
 
 
 def enter_base_as(game: Game, species: int, is_shiny: bool) -> PosingHero:
     def prepare() -> None:
         finish_base(game)
-        set_hero(game, species, is_shiny)
+        change_species(game, PIDGEOTTO, species, is_shiny)
 
     continue_on_map(game, TEAM_BASE_MAP, prepare)
     hero = PosingHero(game)
@@ -298,21 +317,14 @@ def check_made_up_poses(game: Game) -> None:
     for row, (species, is_shiny) in enumerate(POSING_HEROES):
         hero = enter_base_as(game, species, is_shiny)
         wrong, stiff = [], []
-        for column, (pose, (animations, length)) in enumerate(MADE_UP_POSES.items()):
+        for column, (pose, (_, length)) in enumerate(MADE_UP_POSES.items()):
             direction = LEFT if pose == NODDING else DOWN
             hero.take(pose)
-            frames = read_frames(game, hero.frames_address())
-            borrowed = {
-                read_frames(game, hero.animation_address(animation, direction))[0][1] for animation in animations
-            }
+            is_made_up = hero.is_made_up(pose, direction)
+            last_frame = read_frames(game, hero.frames_address())[-1]
             sheet.paste(hero.picture(), (column * PICTURE_SIZE, row * PICTURE_SIZE))
             hero.take(pose)
-            shown = hero.drawn(length)
-            if (
-                {picture for _, picture, _, _ in frames} != borrowed
-                or sum(duration for duration, *_ in frames) != length
-                or frames[-1][1:] not in shown
-            ):
+            if not is_made_up or last_frame[1:] not in hero.drawn(length):
                 wrong.append(pose)
             if pose in BENT_POSES:
                 # A nod leans to the side that the hero turns to.
@@ -368,9 +380,9 @@ def check_original_poses(game: Game) -> None:
     )
 
 
-def check_waking_up(game: Game) -> None:
+def check_waking_up(game: Game, state: Path, picture: str) -> None:
     """After a loss in Lapis Cave, the hero and the partner wake up and wait for each other's cues."""
-    game.emulator.savestate.load_file(str(STATE))
+    game.emulator.savestate.load_file(str(state))
     game.run(2)
     for variable in (DUNGEON_SELECT, DUNGEON_ENTER):
         game.write_u16(variable, LAPIS_CAVE)
@@ -395,7 +407,7 @@ def check_waking_up(game: Game) -> None:
     for _ in range(60):
         game.press("A", hold=4, settle=12)
     game.emulator.memory.register_exec(TOWN_PORTRAIT_LOADED, None)
-    game.screenshot(SHOTS / "check_any_starter_lapis_cave.png")
+    game.screenshot(SHOTS / picture)
     check(f"a loss leads back to the entrance ({game.read_u16(GROUND_MAP)})", game.read_u16(GROUND_MAP) == LAPIS_CAVE_ENTRY)
     check(f"the partner wakes up and speaks ({speakers})", speakers == [SPEAKER_PARTNER] * 2)
 
@@ -408,11 +420,11 @@ def main() -> None:
     check(f"Pidgeotto leads Charmander ({species})", species == [PIDGEOTTO, CHARMANDER])
     game.emulator.savestate.save_file(str(STATE))
     check_talk(game)
-    check_first_night(game)
+    check_first_night(game, STATE, "check_any_starter_base.png")
     check("the game saves at the bed", game.save_at_bed())
     check_made_up_poses(game)
     check_original_poses(game)
-    check_waking_up(game)
+    check_waking_up(game, STATE, "check_any_starter_lapis_cave.png")
     finish()
 
 

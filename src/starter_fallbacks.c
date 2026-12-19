@@ -108,6 +108,18 @@ static const PoseStep sStoryPoses[STORY_POSES_END - FIRST_STORY_POSE][STORY_POSE
     [UNCONSCIOUS - FIRST_STORY_POSE] = {{SLEEPING, 12, 0, 0}},
 };
 
+// An entry in the list of the characters on the town's map
+typedef struct TownCharacter
+{
+    int16_t unk0;
+    int16_t character; // Who it is, or -1 for an empty entry
+    uint8_t unk4[0x1EC];
+} TownCharacter;
+
+_Static_assert(sizeof(TownCharacter) == 0x1F0, "TownCharacter");
+
+extern const TownCharacter *gTownCharacters;
+
 // A sprite reads its frames from here for as long as it holds the pose.
 static SpriteFrame sPoseFrames[TEAM_PLACE_COUNT][STORY_POSE_STEPS_MAX + 1];
 static Bend sPoseBends[TEAM_PLACE_COUNT][STORY_POSE_STEPS_MAX + 1];
@@ -128,6 +140,7 @@ static const int8_t sRightward[8] = {0, 1, 1, 1, 0, -1, -1, -1};
 void AxResInit(void *sprite, const SpriteAnimations *species, uint32_t animation, uint32_t direction, uint32_t tile,
                uint32_t wait, bool repeats);
 void LoadTalkText(char *text, int32_t species, int32_t mood, bool isPartner);
+bool IsOriginalStarterInTown(int32_t characterIndex);
 
 uint8_t GetTeamPlace(int32_t character)
 {
@@ -184,6 +197,11 @@ void StartTownAnimation(TownSprite *sprite, const SpriteAnimations *species, uin
     if (steps != NULL && steps->duration != 0) {
         PlayStoryPose(sprite, species, steps, direction);
     }
+}
+
+bool HasWakingPoses(int32_t characterIndex)
+{
+    return GetTeamPlace(gTownCharacters[characterIndex].character) != 0 || IsOriginalStarterInTown(characterIndex);
 }
 
 static bool IsLastPart(const SpritePart *part)

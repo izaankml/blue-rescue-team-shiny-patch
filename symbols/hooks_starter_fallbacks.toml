@@ -9,6 +9,14 @@ kind = "call"
 target = "StartTownAnimation"
 
 [[hook]]
+purpose = "Any starter: the scenes where a Pokémon sleeps or wakes up use the poses for it"
+module = "overlay0"
+address = 0x0214E580
+expect = 0xEB0037C8
+kind = "call"
+target = "HasWakingPoses"
+
+[[hook]]
 purpose = "Any starter: what the leader hears from a partner in a dungeon"
 module = "overlay1"
 address = 0x0217AF74

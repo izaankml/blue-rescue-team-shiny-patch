@@ -61,6 +61,8 @@ LoadTalkText                    = 0x0217DF50;
 gHasScriptCues                  = 0x02166178;
 gScriptCues                     = 0x02166268;
 ResetCuesAfterEntry             = 0x02150EF8;
+IsOriginalStarterInTown         = 0x0215C4A8;
+gTownCharacters                 = 0x02165F0C;
 
 /* Auto-pilot */
 gLatestInputs                   = 0x020F5CB0;

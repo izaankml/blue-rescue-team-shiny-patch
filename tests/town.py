@@ -3,9 +3,13 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
+from dungeon import STUB, branch_with_link
 from game import SCENARIO_MAIN, Game
 
 TOWN_MENU_POINTER = 0x020EADC8
+# A call that the town makes on every frame
+TOWN_LOOP_CALL, TOWN_LOOP_FUNCTION = 0x0206C938, 0x0215717C
+PLAY_SCENE = 0x02155D44  # GroundMap_ExecuteStation
 GROUND_ENTER_READ = 0x0206C52C  # The map the town starts on is in r0 here.
 AFTER_THE_STORY = 28
 
@@ -47,6 +51,33 @@ def in_place_of_others(game: Game, functions: tuple[int, int, int], argument: in
     close_town_menu(game)
     for address, word in originals.items():
         game.write_u32(address, word)
+
+
+def start_scene(game: Game, map_id: int, scene: int) -> None:
+    """Starts a scene of the story from anywhere in town, with the game's own script for it."""
+    words = (
+        0xE92D500F,  # push {r0-r3, r12, lr}
+        0xE59F0024,  # ldr r0, map
+        0xE59F1024,  # ldr r1, scene
+        0xE3A02000,  # mov r2, #0
+        0xE3A03000,  # mov r3, #0
+        0xE59FC01C,  # ldr r12, PLAY_SCENE
+        0xE12FFF3C,  # blx r12
+        0xE59F0018,  # ldr r0, original call
+        0xE59F1018,  # ldr r1, its address
+        0xE5810000,  # str r0, [r1]
+        0xE8BD500F,  # pop {r0-r3, r12, lr}
+        0xE59FF010,  # ldr pc, TOWN_LOOP_FUNCTION
+        map_id,
+        scene,
+        PLAY_SCENE,
+        branch_with_link(TOWN_LOOP_CALL, TOWN_LOOP_FUNCTION),
+        TOWN_LOOP_CALL,
+        TOWN_LOOP_FUNCTION,
+    )
+    for index, word in enumerate(words):
+        game.write_u32(STUB + index * 4, word)
+    game.write_u32(TOWN_LOOP_CALL, branch_with_link(TOWN_LOOP_CALL, STUB))
 
 
 def continue_on_map(game: Game, map_id: int, prepare: Callable[[], None] | None = None) -> None:
