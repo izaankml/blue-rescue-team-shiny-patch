@@ -66,7 +66,7 @@ The settings are in the Shiny Patch+ menu. It opens at the start of a new game, 
 - In Manual, allies set off hidden traps, as the leader does.
 - While auto-pilot is on, the other members act by themselves, even in Manual.
 - Added portraits have one expression. The original game's normal portraits keep all of theirs.
-- A hero or partner that the original game does not offer has no celebrating or sleeping pose, and stands still in those scenes.
+- A hero or partner that the original game does not offer acts out the story's scenes with frames made for other moves, so its face does not always match the scene.
 
 ## Build it yourself
 

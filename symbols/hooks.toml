@@ -594,7 +594,7 @@ kind = "call"
 target = "TownPaletteHook"
 
 [[hook]]
-purpose = "Clear the space where a character in town is marked as shiny (str in place of strb)"
+purpose = "Clear the space for the marks of a character in town (str in place of strb)"
 module = "overlay0"
 address = 0x02157B58
 expect = 0xE5C40070
@@ -602,7 +602,7 @@ kind = "word"
 value = 0xE5840070
 
 [[hook]]
-purpose = "Mark a character in town as shiny"
+purpose = "Mark a character in town as shiny, and as the hero or the partner"
 module = "overlay0"
 address = 0x02158320
 expect = 0xEBFFFDF9

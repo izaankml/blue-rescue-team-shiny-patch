@@ -2,6 +2,7 @@
 // most species also renumber their pixels so each part picks the right color.
 
 #include "shiny.h"
+#include "starter_fallbacks.h"
 
 #define TILE_COPY_COUNT 160
 
@@ -18,16 +19,6 @@ typedef struct SpriteTiles
     const void *pixels;
     uint32_t byteCount;
 } SpriteTiles;
-
-// A character in town. The original game leaves the last two members listed here unused.
-typedef struct TownSprite
-{
-    uint8_t unk0[0x71];
-    uint8_t unk71;
-    int16_t shinySpecies; // 0 for normal colors
-} TownSprite;
-
-_Static_assert(offsetof(TownSprite, shinySpecies) == 0x72, "TownSprite.shinySpecies");
 
 // Each screen has its own queue of tiles to copy to video memory.
 extern TileCopy gTileCopyQueue[TILE_COPY_COUNT];
@@ -53,7 +44,9 @@ static const uint8_t *sDrawingRemap = NULL;
 static const uint8_t *sQueuedRemap[TILE_COPY_COUNT] IN_OLD_ROSTER_BLOCK;
 static const uint8_t *sTopQueuedRemap[TILE_COPY_COUNT] IN_OLD_ROSTER_BLOCK;
 
+// What to mark the next new character in town with
 static int16_t sNewTownShiny = 0;
+static uint8_t sNewTownTeamPlace = 0;
 // The maps choose the hero's palette once and draw the hero every frame.
 static const uint8_t *sHeroRemap = NULL;
 
@@ -109,6 +102,7 @@ void DrawTeamPanelFrame(void *axData, int32_t x, int32_t y, uint32_t priority, u
 
 uint8_t ChooseTownPalette(int32_t species, bool recolorShopKecleon, int32_t character)
 {
+    sNewTownTeamPlace = GetTeamPlace(character);
     if (!HasShinyColors(species) || !IsShinyPokemon(GetTownPokemon(character))) {
         return GetPokemonOverworldPalette(species, recolorShopKecleon);
     }
@@ -120,15 +114,21 @@ void InitTownSpriteWithColors(TownSprite *sprite, const void *appearance, uint32
 {
     InitTownSprite(sprite, appearance, flags);
     sprite->shinySpecies = sNewTownShiny;
+    sprite->teamPlace = sNewTownTeamPlace;
     sNewTownShiny = 0;
+    sNewTownTeamPlace = 0;
 }
 
 void DrawTownFrame(TownSprite *sprite, int32_t x, int32_t y, uint32_t priority, uint32_t palette, void *spriteMasks)
 {
+    const SpritePart *const *ownPoses = sprite->poses;
+
     if (HasShinyColors(sprite->shinySpecies)) {
         sDrawingRemap = GetShinyRemap(sprite->shinySpecies);
     }
+    sprite->poses = GetTownPoses(sprite);
     DoAxFrame_800558C(sprite, x, y, priority, palette, spriteMasks);
+    sprite->poses = ownPoses;
     sDrawingRemap = NULL;
 }
 
