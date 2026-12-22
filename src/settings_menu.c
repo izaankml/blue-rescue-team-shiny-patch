@@ -358,8 +358,8 @@ static void DrawCredits(void)
     PrintText(
         TOP_WINDOW_ID, ROW_TEXT_X, 2 * HELP_LINE_HEIGHT - 6,
         "Based on the Shiny Patch for Red\nRescue Team by jtjanecek and the\nRogue Rescue Team developers.\n"
-        "Team control follows the one by\nCipnit~2c and the move shortcuts those\nby Frostbyte~2c for Explorers of Sky.\n"
-        "Portraits: PMD SpriteCollab artists.\n"
+        "Team control follows Cipnit's patch.\nMove shortcuts follow Frostbyte's.\n"
+        "Portraits: PMD SpriteCollab artists~2c\nall named in PORTRAIT_CREDITS.md.\n"
         "Not tested on a real Nintendo DS."
     );
     EndHelp("B: Back");

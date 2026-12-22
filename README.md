@@ -78,7 +78,7 @@ python3 -m venv .venv
 cp "your copy of the game.nds" roms/baserom.nds
 .venv/bin/python tools/build.py        # build/blue_shiny.nds
 .venv/bin/python tools/run_checks.py   # plays the build in the DeSmuME emulator and checks it
-.venv/bin/python tools/make_patch.py   # build/release/*.bps
+.venv/bin/python tools/make_patch.py   # build/release/*.bps, and a .zip with the credits to publish
 ```
 
 The new code is in `src`. The files in `symbols` hold the addresses of the game's functions and the list of changed instructions.
@@ -88,7 +88,7 @@ The new code is in `src`. The files in `symbols` hold the addresses of the game'
 - jtjanecek and the Rogue Rescue Team developers: the Shiny Patch for Red Rescue Team, its shiny colors, and many of its features.
 - Cipnit: Complete Team Control for Explorers of Sky and Red Rescue Team, which team control follows.
 - Frostbyte: Move Shortcuts for Explorers of Sky, which the move buttons follow.
-- [PMD SpriteCollab](https://sprites.pmdcollab.org/): the added portraits. [PORTRAIT_CREDITS.md](assets/PORTRAIT_CREDITS.md) names the artist of each one. The artists' work is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so this patch may not be sold. Portraits listed there under Spike Chunsoft come from the official games.
+- [PMD SpriteCollab](https://sprites.pmdcollab.org/): the added portraits. [PORTRAIT_CREDITS.md](assets/PORTRAIT_CREDITS.md) names everyone who worked on each one, and has to stay with the patch wherever it is shared. The artists' work is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so this patch may not be sold. Portraits listed there under Spike Chunsoft come from the official games.
 - The pret project's `pmd-red` decompilation: names and addresses for much of the game's code.
 - The authors of `ndspy` and `py-desmume`, which the build and the checks use.
 

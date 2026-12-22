@@ -1,16 +1,19 @@
-"""Writes the patch file for players, from the original ROM and the last build.
+"""Writes the patch file for players, from the original ROM and the last build, and a zip to publish.
 
     python tools/make_patch.py
 
 The file is in the BPS format, which patchers for ROMs can apply. It holds instructions to copy parts
 of the player's own ROM, the bytes the patch adds or changes, and checksums of both ROMs.
+The zip holds the patch file with the README and the credits of the portraits' artists.
 """
 
 import hashlib
 import re
 import struct
 import sys
+import zipfile
 import zlib
+from pathlib import Path
 
 import ndspy.rom
 
@@ -18,6 +21,8 @@ from build import BASE_ROM, BASE_SHA1, BUILD, PATCHED_ROM, PROJECT
 
 RELEASE = BUILD / "release"
 VERSION_HEADER = PROJECT / "include" / "version.h"
+# The artists' license asks for their names wherever the portraits are shared.
+DOCUMENTS = (PROJECT / "README.md", PROJECT / "assets" / "PORTRAIT_CREDITS.md")
 
 SOURCE_READ, TARGET_READ, SOURCE_COPY, TARGET_COPY = 0, 1, 2, 3
 FOOTER_SIZE = 12
@@ -199,6 +204,16 @@ def check_rom(rom: bytes) -> None:
         sys.exit("The patched ROM has no files")
 
 
+def write_release_zip(patch_file: Path) -> Path:
+    """Packs the patch file with its documents, which keep their folders so the links between them work."""
+    release_zip = patch_file.with_suffix(".zip")
+    with zipfile.ZipFile(release_zip, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.write(patch_file, patch_file.name)
+        for document in DOCUMENTS:
+            archive.write(document, document.relative_to(PROJECT))
+    return release_zip
+
+
 def main() -> None:
     source, target = BASE_ROM.read_bytes(), PATCHED_ROM.read_bytes()
     if hashlib.sha1(source).hexdigest() != BASE_SHA1:
@@ -212,7 +227,9 @@ def main() -> None:
     RELEASE.mkdir(parents=True, exist_ok=True)
     patch_file = RELEASE / f"shiny-patch-plus-blue-v{patch_version()}.bps"
     patch_file.write_bytes(patch)
+    release_zip = write_release_zip(patch_file)
     print(f"{patch_file.relative_to(PROJECT)}: {len(patch)} bytes, {stored_bytes} of them new or changed ROM contents")
+    print(f"{release_zip.relative_to(PROJECT)}: the patch file, the README, and the portrait credits, to publish")
     print(f"Original ROM: CRC32 {zlib.crc32(source):08X}, SHA-1 {hashlib.sha1(source).hexdigest()}")
     print(f"Patched ROM:  CRC32 {zlib.crc32(target):08X}, SHA-1 {hashlib.sha1(target).hexdigest()}")
 
