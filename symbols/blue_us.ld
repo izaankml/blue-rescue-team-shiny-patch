@@ -218,6 +218,7 @@ MoveMenuCursorDownWrapAround    = 0x0201B0CC;
 
 /* Sprites */
 CpuCopy                         = 0x01FF9FC4;
+CpuClear                        = 0x01FF9FB0;
 GetPokemonOverworldPalette      = 0x0205AD08;
 gTileCopyCursor                 = 0x020E9FC4;
 gTileCopyQueue                  = 0x020ECD40;
@@ -225,6 +226,10 @@ RegisterTopSpriteParts          = 0x02008CD0;
 DoTopAxFrame                    = 0x02008B18;
 gTopTileCopyCursor              = 0x020EA164;
 gTopTileCopyQueue               = 0x020F760C;
+DrawPose                        = 0x02001D88;
+gDrawnSprites                   = 0x020EC540;
+gDrawnSpriteCount               = 0x020EC518;
+gPaletteBuffer                  = 0x020EC100;
 InitTownSprite                  = 0x02157B0C;
 GetTownPokemon                  = 0x0215C240;
 GetHero                         = 0x0205BB40;
@@ -288,7 +293,6 @@ GetBodySize                     = 0x0205B000;
 ChooseMonsterAnimation          = 0x021826F8;
 StartMonsterAnimation           = 0x021828EC;
 gTeamSpriteSlots                = 0x021C2950;
-gWildSpriteSlots                = 0x021C2958;
 TeamSpawnAfterSlotSearch        = 0x0214B25C;
 FaintAfterFreeingSlots          = 0x0217F6F0;
 PeacefulAfterSlotSearch         = 0x02186AB0;

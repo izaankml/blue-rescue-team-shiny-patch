@@ -39,6 +39,7 @@ PERMANENT_RECRUITS = 3
 VENUSAUR, GYARADOS, LAPRAS = 3, 130, 131
 SPRITE_TILE_OFFSET = 0x68
 SPRITE_SLOT_COUNT_OFFSET = 0x136
+FIRST_SPARE_TILE = 0x400
 RECRUIT_RATE_NEVER = -999
 GET_RECRUIT_RATE = 0x0205ADD0
 GET_FRIEND_AREA_CAPACITY = 0x0206173C
@@ -255,7 +256,9 @@ def sprite_tiles(game: Game) -> list[tuple[int, int]]:
     tiles = []
     for entity in entities:
         first = game.read_u16(entity + SPRITE_TILE_OFFSET)
-        tiles.append((first, first + 16 * game.read_u8(info_of(game, entity) + SPRITE_SLOT_COUNT_OFFSET)))
+        # A spare sprite has one number, whatever the body size.
+        count = 1 if first >= FIRST_SPARE_TILE else 16 * game.read_u8(info_of(game, entity) + SPRITE_SLOT_COUNT_OFFSET)
+        tiles.append((first, first + count))
     return tiles
 
 
@@ -274,7 +277,7 @@ def check_big_team(game: Game) -> None:
     reach_next_floor(game)
     team_tiles = sorted(game.read_u16(member["entity"] + SPRITE_TILE_OFFSET) for member in game.team())
     check(f"a team of 8 stars reaches the next floor ({len(game.team())} members)", len(game.team()) == 2)
-    check(f"one member borrows the top wild slots (tiles {[hex(tile) for tile in team_tiles]})", team_tiles == [0x40, 0x160])
+    check(f"one member is drawn from spare memory (tiles {[hex(tile) for tile in team_tiles]})", team_tiles == [0x40, FIRST_SPARE_TILE])
     tiles = sprite_tiles(game)
     check(f"no two of the {len(tiles)} Pokémon share sprite tiles", not share_tiles(tiles))
     game.screenshot(SHOTS / "check_recruiting_big_team.png")

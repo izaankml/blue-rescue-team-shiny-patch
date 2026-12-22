@@ -12,6 +12,9 @@ extern const uint8_t gMonsterShinyPalette[MONSTER_MAX];
 extern const uint8_t gMonsterShinyIndexRemapActive[MONSTER_MAX];
 extern const uint8_t gMonsterShinyIndexRemap[MONSTER_MAX][PALETTE_COLORS];
 
+// The renumbering of the pixels of the Pokémon being drawn, or NULL.
+const uint8_t *GetDrawingRemap(void);
+
 // What a wild Pokémon is spawned from
 typedef struct SpawnInfo
 {

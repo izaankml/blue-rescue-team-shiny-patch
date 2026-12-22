@@ -347,41 +347,40 @@ RestoreSlotsHook:
     mov     r6, r0
     b       RestoreAfterSlotSearch
 
-@ Whether a Pokémon may join after a battle: the body size is in r7, the Pokémon in r9,
-@ and the slot goes to r8.
+@ Whether a Pokémon may join after a battle: the body size is in r7, and the slot goes to r8.
     .global RecruitSlotsHook
     .type RecruitSlotsHook, %function
 RecruitSlotsHook:
     mov     r0, r7
-    ldr     r1, [r9, #112]
-    bl      FindRecruitSpriteSlots
+    bl      FindTeamSpriteSlots
     mov     r8, r0
     b       RecruitAfterSlotSearch
 
-@ Whether a Pokémon may join without a battle: the body size is in r4, its info in r6,
-@ and the slot goes to r5.
+@ Whether a Pokémon may join without a battle: the body size is in r4, and the slot goes to r5.
     .global PeacefulSlotsHook
     .type PeacefulSlotsHook, %function
 PeacefulSlotsHook:
     mov     r0, r4
-    mov     r1, r6
-    bl      FindRecruitSpriteSlots
+    bl      FindTeamSpriteSlots
     mov     r5, r0
     b       PeacefulAfterSlotSearch
 
-@ Replaces "add r0, r1, #64", which turns the slot in r7 into a tile number.
+@ Replaces "add r0, r1, #64", which turns the slot in r7 into a tile number. The body size
+@ is in r6.
     .global TeamSpawnTileHook
     .type TeamSpawnTileHook, %function
 TeamSpawnTileHook:
     mov     r0, r7
-    b       GetTeamSpriteTile
+    mov     r1, r6
+    b       ClaimTeamSpriteSlots
 
-@ The same for the slot in r6, when restoring a quicksave.
+@ The same for the slot in r6 and the body size in r5, when restoring a quicksave.
     .global RestoreTileHook
     .type RestoreTileHook, %function
 RestoreTileHook:
     mov     r0, r6
-    b       GetTeamSpriteTile
+    mov     r1, r5
+    b       ClaimTeamSpriteSlots
 
 @ Exp All: counts the leader's exp before the game's own checks, which skip level 100.
 @ Replaces the first instruction of AddExpPoints(attacker, target, exp).
