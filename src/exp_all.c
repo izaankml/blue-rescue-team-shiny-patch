@@ -4,16 +4,14 @@
 // and a leader at level 100 still earns for the others.
 
 #include "exp_all.h"
-#include "auto_pilot.h"
 #include "dungeon_menu.h"
+#include "recruiting.h"
 #include "settings.h"
 
 #define EXP_ALL_SAVE_MAGIC 0x4B4E4258 // "XBNK"
 #define EXP_ALL_SAVE_VERSION 1
 #define BANK_NIBBLES 5
 #define MAX_LEVEL 100
-#define JOINED_AT_CLIENT 71
-#define JOINED_AT_GUEST 74
 
 void GatherTeam(bool succeeded);
 Pokemon *EvolveInTown(Pokemon *pokemon, int16_t species);
@@ -135,7 +133,7 @@ static bool BankRunExp(void)
 
 void GatherTeamWithExpAll(bool succeeded)
 {
-    ForgetAutoPilot();
+    SettleRunRecruits(succeeded);
     if (BankRunExp()) {
         DisplayDungeonMessage(NULL, sFriendsGainedExpText, true);
     }
@@ -183,6 +181,7 @@ void ClearRosterAndBanks(void)
         sBankedExp[index] = 0;
     }
     sRunExp = 0;
+    SettleRunRecruits(true);
 }
 
 static void WriteU32(uint8_t *destination, uint32_t value)

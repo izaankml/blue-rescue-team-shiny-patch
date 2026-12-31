@@ -5,6 +5,8 @@ from checks import check, finish
 from game import (
     PATCHED_ROM,
     PROJECT,
+    QUIZ_HERO_ASKED,
+    QUIZ_HERO_LISTED,
     SETUP_AWAITING_STARTER_ANSWER,
     SETUP_CHOOSING_HERO,
     Game,
@@ -12,6 +14,7 @@ from game import (
 )
 
 STATE = PROJECT / "build" / "check_starters.dst"
+QUIZ_STATE = PROJECT / "build" / "check_starters_quiz.dst"
 SHOTS = PROJECT / "build" / "shots"
 
 SETUP_AWAITING_SETTINGS_ANSWER = 1
@@ -19,6 +22,8 @@ SETUP_DONE = 5
 QUIZ_TRACKER = 0x020EAF88
 STARTER_OFFSET, PARTNER_OFFSET, QUIZ_STATE_OFFSET = 8, 10, 52
 QUIZ_STATE_AWAIT_ANSWER = 2
+QUIZ_STATE_REVEALED = 6
+QUIZ_STATE_PARTNER_PROMPT = 7
 QUIZ_STATE_PARTNER_MENU = 10
 QUIZ_STATE_PARTNER_NICKNAME = 11
 SHOW_STARTER_PORTRAIT = 0x02058530
@@ -83,6 +88,57 @@ def check_quiz(game: Game, step: int) -> None:
     check(
         f"Personality quiz. starts the quiz (quiz state {quiz_state(game)})",
         game.read_u8(step) == SETUP_DONE and quiz_state(game) == QUIZ_STATE_AWAIT_ANSWER,
+    )
+
+
+def check_quiz_result(game: Game, menu: int) -> None:
+    """The quiz has started. Answers its questions, then keeps the result, looks at the list, and picks another."""
+    step = patch_symbols()["sQuizHeroStep"]
+    for _ in range(200):
+        if quiz_state(game) == QUIZ_STATE_REVEALED:
+            break
+        game.press("A", hold=4, settle=20)
+    result = tracker_species(game, STARTER_OFFSET)
+    game.press("A", hold=4, settle=90)
+    game.screenshot(SHOTS / "check_starters_quiz_question.png")
+    check(f"after the quiz's result ({result}), it asks whether you want to be that Pokémon", game.read_u8(step) == QUIZ_HERO_ASKED)
+    game.emulator.savestate.save_file(str(QUIZ_STATE))
+
+    game.press("A", hold=4, settle=90)
+    check(
+        "Yes, the first answer, goes on to the partner",
+        quiz_state(game) in (QUIZ_STATE_PARTNER_PROMPT, QUIZ_STATE_PARTNER_PROMPT + 1) and tracker_species(game, STARTER_OFFSET) == result,
+    )
+    for _ in range(20):
+        if quiz_state(game) == QUIZ_STATE_PARTNER_MENU:
+            break
+        game.press("A", hold=4, settle=40)
+    check("with the game's own list of partners", quiz_state(game) == QUIZ_STATE_PARTNER_MENU and game.read_u16(menu + ENTRY_COUNT) != LIST_ENTRIES)
+
+    game.emulator.savestate.load_file(str(QUIZ_STATE))
+    game.press("DOWN", hold=4, settle=20)
+    game.press("A", hold=4, settle=90)
+    check(
+        "No opens the list of every Pokémon",
+        game.read_u8(step) == QUIZ_HERO_LISTED and game.read_u16(menu + ENTRY_COUNT) == LIST_ENTRIES,
+    )
+    game.press("B", hold=4, settle=90)
+    check("B goes back to the question", game.read_u8(step) == QUIZ_HERO_ASKED and tracker_species(game, STARTER_OFFSET) == result)
+    game.press("DOWN", hold=4, settle=20)
+    game.press("A", hold=4, settle=90)
+    for _ in range(7):
+        game.press("DOWN", hold=4, settle=20)
+    game.press("A", hold=4, settle=90)
+    check(f"another Pokémon can be chosen ({tracker_species(game, STARTER_OFFSET)})", tracker_species(game, STARTER_OFFSET) == SQUIRTLE)
+    for _ in range(20):
+        if quiz_state(game) == QUIZ_STATE_PARTNER_MENU:
+            break
+        game.press("A", hold=4, settle=40)
+    check(
+        "it is revealed without the question, and every Pokémon can be its partner",
+        quiz_state(game) == QUIZ_STATE_PARTNER_MENU
+        and game.read_u16(menu + MENU_HERO) == SQUIRTLE
+        and game.read_u16(menu + ENTRY_COUNT) == LIST_ENTRIES,
     )
 
 
@@ -200,6 +256,7 @@ def main() -> None:
     game.takes_quiz = False
 
     check_quiz(game, step)
+    check_quiz_result(game, menu)
     check_hero_list(game, step, menu)
     check_partner_list(game, menu)
     check_team(game)

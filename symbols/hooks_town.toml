@@ -1,6 +1,22 @@
 # Changes to the menus in town and in Friend Areas.
 
 [[hook]]
+purpose = "Dungeon list: ask before setting off"
+module = "overlay0"
+address = 0x02144004
+expect = 0xEBFC05FB
+kind = "call"
+target = "UpdateDungeonChoice"
+
+[[hook]]
+purpose = "Dungeon list: the dungeon that was confirmed, once the list is closed"
+module = "overlay0"
+address = 0x02144018
+expect = 0xEBFC05EC
+kind = "call"
+target = "GetChosenDungeon"
+
+[[hook]]
 purpose = "Friend list: the Name entry is not only for Shedinja"
 module = "arm9"
 address = 0x02036DF0
@@ -71,3 +87,355 @@ address = 0x0203A108
 expect = 0xEBFF8D7C
 kind = "call"
 target = "AskLastFarewellQuestion"
+
+[[hook]]
+purpose = "Kangaskhan's storage: list Store All and gray out what cannot work, on arrival"
+module = "arm9"
+address = 0x020217A0
+expect = 0xEBFFEFD6
+kind = "call"
+target = "OpenStorageMenu"
+
+[[hook]]
+purpose = "Kangaskhan's storage: list Store All and gray out what cannot work, after an errand"
+module = "arm9"
+address = 0x02021800
+expect = 0xEBFFEFBE
+kind = "call"
+target = "OpenStorageMenu"
+
+[[hook]]
+purpose = "Kangaskhan's storage: handle Store All"
+module = "arm9"
+address = 0x02021194
+expect = 0xEBFFF148
+kind = "call"
+target = "UpdateStorageMenu"
+
+[[hook]]
+purpose = "Kangaskhan's storage: the question before Store All"
+module = "arm9"
+address = 0x020222DC
+expect = 0xEBFFF9BB
+kind = "call"
+target = "UpdateStorageDialogue"
+
+[[hook]]
+purpose = "Kangaskhan's storage: ask how many to take of any item"
+module = "arm9"
+address = 0x02020B18
+expect = 0xEB010124
+kind = "call"
+target = "IsTakenByCount"
+
+[[hook]]
+purpose = "Kangaskhan's storage: take no more than fits in the bag"
+module = "arm9"
+address = 0x02021D54
+expect = 0xEBFFE334
+kind = "call"
+target = "StartStorageTakeCount"
+
+[[hook]]
+purpose = "Kangaskhan's storage: name how many are taken"
+module = "arm9"
+address = 0x02021DC4
+expect = 0xEB00FAC0
+kind = "call"
+target = "WriteTakenItemName"
+
+[[hook]]
+purpose = "Kangaskhan's storage: a slot for each item that does not stack"
+module = "arm9"
+address = 0x020210E4
+expect = 0xEB00FCB1
+kind = "call"
+target = "AddTakenItems"
+
+[[hook]]
+purpose = "Kangaskhan's rock: ask how many to take of any item"
+module = "arm9"
+address = 0x0202251C
+expect = 0xEB00FAA3
+kind = "call"
+target = "IsTakenByCount"
+
+[[hook]]
+purpose = "Kangaskhan's rock: take no more than fits in the bag"
+module = "arm9"
+address = 0x02023224
+expect = 0xEBFFDE00
+kind = "call"
+target = "StartRockTakeCount"
+
+[[hook]]
+purpose = "Kangaskhan's rock: a slot for each item that does not stack"
+module = "arm9"
+address = 0x020227BC
+expect = 0xEB00F6FB
+kind = "call"
+target = "AddTakenItems"
+
+[[hook]]
+purpose = "Kecleon's shop: gray out what cannot work"
+module = "arm9"
+address = 0x020243C8
+expect = 0xEBFFB1FC
+kind = "call"
+target = "GrayOutKecleonChoices"
+
+[[hook]]
+purpose = "Felicity's bank: gray out what cannot work"
+module = "arm9"
+address = 0x0201FF28
+expect = 0xEBFFC324
+kind = "call"
+target = "GrayOutBankChoices"
+
+[[hook]]
+purpose = "Gulpin's shop: gray out linking when the team cannot pay"
+module = "arm9"
+address = 0x0202F36C
+expect = 0xEBFF8613
+kind = "call"
+target = "GrayOutLinkShopChoices"
+
+[[hook]]
+purpose = "Sell list: L and R mark items"
+module = "arm9"
+address = 0x02026B00
+expect = 0xE5900000
+kind = "call"
+target = "GetMarkableListMode"
+
+[[hook]]
+purpose = "Sell list: the sound of choosing with items marked"
+module = "arm9"
+address = 0x020269CC
+expect = 0xE5900000
+kind = "call"
+target = "GetAcceptSoundMode"
+
+[[hook]]
+purpose = "Sell list: which items can be marked"
+module = "arm9"
+address = 0x02026B2C
+expect = 0xEBFFFD8B
+kind = "call"
+target = "CanMarkItem"
+
+[[hook]]
+purpose = "Sell list: red once a price does not fit beside the marked items"
+module = "arm9"
+address = 0x020265A4
+expect = 0xEB00E99B
+kind = "call"
+target = "GetPriceBesideMarkedHook"
+
+[[hook]]
+purpose = "Sell list: highlight the name of a marked item, and not its price"
+module = "arm9"
+address = 0x0202676C
+expect = 0xEBFF4B66
+kind = "call"
+target = "HighlightMarkedItem"
+
+[[hook]]
+purpose = "Sell list: a window for the L and R hint"
+module = "arm9"
+address = 0x02025118
+expect = 0xEBFF8071
+kind = "call"
+target = "ShowKecleonWindows"
+
+[[hook]]
+purpose = "Sell list: the L and R hint"
+module = "arm9"
+address = 0x02024CA8
+expect = 0xEBFFEB8E
+kind = "call"
+target = "DrawSellListBoxes"
+
+[[hook]]
+purpose = "Sell list: the L and R hint, on the way back to it"
+module = "arm9"
+address = 0x02024CBC
+expect = 0xEBFFEB89
+kind = "call"
+target = "DrawSellListBoxes"
+
+[[hook]]
+purpose = "Sell list: the L and R hint beside an item's menu"
+module = "arm9"
+address = 0x02024CCC
+expect = 0xEBFFEB85
+kind = "call"
+target = "DrawSellListBoxes"
+
+[[hook]]
+purpose = "Sell list: sell the marked items"
+module = "arm9"
+address = 0x02023A9C
+expect = 0xEB000BAC
+kind = "call"
+target = "UpdateSellList"
+
+[[hook]]
+purpose = "Kecleon's shop: the question before the marked items are sold"
+module = "arm9"
+address = 0x0202529C
+expect = 0xEBFFF94C
+kind = "call"
+target = "UpdateKecleonDialogue"
+
+[[hook]]
+purpose = "Town item list: list Eat for a Gummi"
+module = "arm9"
+address = 0x02032FFC
+expect = 0xEBFFFE40
+kind = "call"
+target = "ListItemActionsWithEat"
+
+[[hook]]
+purpose = "Town item list: handle Eat"
+module = "arm9"
+address = 0x02032650
+expect = 0xEBFFA5E2
+kind = "call"
+target = "ChooseItemActionWithEat"
+
+[[hook]]
+purpose = "Town item list: the question who eats a Gummi"
+module = "arm9"
+address = 0x020331BC
+expect = 0xEBFFFCB9
+kind = "call"
+target = "UpdateItemListDialogue"
+
+[[hook]]
+purpose = "Town item list: stay open after a meal"
+module = "arm9"
+address = 0x02032F2C
+expect = 0xEBFFCE39
+kind = "call"
+target = "CloseItemListAfterEating"
+
+[[hook]]
+purpose = "Mailbox: list Delete for a job"
+module = "arm9"
+address = 0x02043C5C
+expect = 0xEBFFFECB
+kind = "call"
+target = "ListMailActionsWithDelete"
+
+[[hook]]
+purpose = "Mailbox: ask before a job is deleted"
+module = "arm9"
+address = 0x02043E14
+expect = 0xEBFFFD76
+kind = "call"
+target = "UpdateMailActionMenu"
+
+[[hook]]
+purpose = "Mailbox: run the question"
+module = "arm9"
+address = 0x02043E3C
+expect = 0xE3A00003
+kind = "call"
+target = "UpdateMailDeletion"
+
+[[hook]]
+purpose = "Town IQ menu: skills in groups"
+module = "arm9"
+address = 0x0202897C
+expect = 0xEB00D18E
+kind = "call"
+target = "ListGroupedIQSkills"
+
+[[hook]]
+purpose = "Town IQ list: skills in groups"
+module = "arm9"
+address = 0x02028E64
+expect = 0xEB00D054
+kind = "call"
+target = "ListGroupedIQSkills"
+
+[[hook]]
+purpose = "Town IQ list: the skills of a page and their dividers"
+module = "arm9"
+address = 0x02028BA0
+expect = 0xEBFF794B
+kind = "call"
+target = "PrepareTownIQPage"
+
+[[hook]]
+purpose = "Town IQ list: height with dividers"
+module = "arm9"
+address = 0x02028BCC
+expect = 0xEBFF69A9
+kind = "call"
+target = "GetIQPageHeight"
+
+[[hook]]
+purpose = "Town IQ list: draw the dividers"
+module = "arm9"
+address = 0x02028AB0
+expect = 0xEBFFC92E
+kind = "call"
+target = "DrawTownIQDivider"
+
+[[hook]]
+purpose = "Town IQ list: end of the dividers"
+module = "arm9"
+address = 0x02028C8C
+expect = 0xEBFFA04D
+kind = "call"
+target = "FreeTownIQList"
+
+[[hook]]
+purpose = "Town summary: open a window for the name"
+module = "arm9"
+address = 0x02034DAC
+expect = 0xEBFFFFC6
+kind = "call"
+target = "ShowTownSummaryWindowsWithName"
+
+[[hook]]
+purpose = "Town summary: print the name"
+module = "arm9"
+address = 0x02034DB0
+expect = 0xEBFFFFB6
+kind = "call"
+target = "PrintTownSummaryWithName"
+
+[[hook]]
+purpose = "Town summary: close the name's window"
+module = "arm9"
+address = 0x02034D60
+expect = 0xEBFF48DB
+kind = "call"
+target = "CloseTownSummaryName"
+
+[[hook]]
+purpose = "Friend list: Up and Down in a summary"
+module = "arm9"
+address = 0x020368F0
+expect = 0xEBFFF931
+kind = "call"
+target = "UpdateListedTownSummary"
+
+[[hook]]
+purpose = "Team menu: Up and Down in a summary"
+module = "arm9"
+address = 0x020396A8
+expect = 0xEBFFEDC3
+kind = "call"
+target = "UpdateListedTownSummary"
+
+[[hook]]
+purpose = "Move shop: Up and Down in a summary"
+module = "arm9"
+address = 0x0202E9E8
+expect = 0xEB0018F3
+kind = "call"
+target = "UpdateListedTownSummary"

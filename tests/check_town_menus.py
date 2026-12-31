@@ -1,8 +1,8 @@
-"""Checks Change Base in the mailbox, Rename in the friend list, and the questions before a farewell."""
+"""Checks Change Base in the mailbox, Rename in the friend list, and the questions before a farewell and a dungeon."""
 
 from checks import check, finish
 from game import FLAG_EXISTS, PATCHED_ROM, POKEMON_SIZE, PROJECT, ROSTER_POINTER, SPECIES_OFFSET, Game, patch_symbols
-from town import continue_on_map, in_place_of_others
+from town import TOWN_MENU_POINTER, continue_on_map, in_place_of_others
 
 STATE = PROJECT / "build" / "check_town_menus.dst"
 SHOTS = PROJECT / "build" / "shots"
@@ -12,6 +12,8 @@ GROUND_PLACE = 0x0210FAF6
 BASE_KIND = 0x0210FB27
 BASE_LEVEL = 0x0210FB28
 FIRST_SIDE_STORY = 0x0210FB36
+DUNGEON_SELECT = 0x0210FAF8
+OPEN_DUNGEONS, OPEN_DUNGEONS_SIZE = 0x0210FB62, 6  # One bit for each dungeon in the list
 
 TEAM_BASE_MAP = 9
 TEAM_BASE_PLACE = 10
@@ -47,6 +49,10 @@ LATIAS, LATIOS = 408, 409
 THUNDERWAVE_CAVE, POKEMON_SQUARE = 1, 69
 NEVER_AGAIN = "You will never be able to get another one"
 TWIN_AS_WELL = "unless its twin is also released."
+
+DUNGEON_LIST_POINTER = 0x020EAE9C
+LIST_ENTRY_OFFSET, LIST_PAGE_OFFSET = 0xBC + 0x18, 0xBC + 0x1E
+NORTHERN_RANGE, NORTHERN_RANGE_PLACE = 33, (2, 3)  # The fourth entry of the third page
 
 
 def read_text(game: Game, address: int, longest: int = 40) -> str:
@@ -281,6 +287,67 @@ def check_farewell_on_team(game: Game) -> None:
     )
 
 
+def dungeon_list_place(game: Game) -> tuple[int, int] | None:
+    """The page and the row that the dungeon list has selected, or None while it is closed."""
+    dungeon_list = game.read_u32(DUNGEON_LIST_POINTER)
+    if dungeon_list == 0:
+        return None
+    return game.read_u16(dungeon_list + LIST_PAGE_OFFSET), game.read_u16(dungeon_list + LIST_ENTRY_OFFSET)
+
+
+def walk_to_dungeon_list(game: Game) -> None:
+    """Walks down the road from the gate until the list of dungeons opens."""
+    for _ in range(12):
+        game.press("DOWN", hold=20, settle=2)
+        if dungeon_list_place(game) is not None:
+            break
+    game.run(40)
+
+
+def check_dungeon_question(game: Game) -> None:
+    questions: list[str] = []
+    memory = game.emulator.memory
+    for offset in range(OPEN_DUNGEONS_SIZE):
+        game.write_u8(OPEN_DUNGEONS + offset, 0xFF)
+    walk_to_dungeon_list(game)
+    check("the road south of the team base opens the dungeon list", dungeon_list_place(game) == (0, 0))
+    for key in ("RIGHT", "RIGHT", "DOWN", "DOWN", "DOWN"):
+        game.press(key, hold=4, settle=20)
+
+    memory.register_exec(
+        OPEN_MENU_DIALOGUE, lambda _address, _size: questions.append(read_text(game, memory.register_arm9.r0)),
+    )
+    before = game.read_u16(DUNGEON_SELECT)
+    game.press("A", hold=4, settle=60)
+    game.screenshot(SHOTS / "check_town_menus_dungeon.png")
+    check(f"choosing a dungeon asks first {questions}", questions == ["Go to Northern Range?"] and dungeon_list_place(game) is None)
+    game.press("B", hold=4, settle=60)
+    check("B returns to that dungeon in the list", dungeon_list_place(game) == NORTHERN_RANGE_PLACE)
+    for key in ("A", "DOWN", "A"):
+        game.press(key, hold=4, settle=60)
+    check("so does No", dungeon_list_place(game) == NORTHERN_RANGE_PLACE and len(questions) == 2)
+    check("and nothing is chosen yet", game.read_u16(DUNGEON_SELECT) == before)
+
+    for _ in range(2):
+        game.press("A", hold=4, settle=60)
+    check("Yes chooses the dungeon", game.read_u16(DUNGEON_SELECT) == NORTHERN_RANGE)
+    for _ in range(60):
+        if game.team():
+            break
+        game.run(20)
+    check("and the team sets off", len(game.team()) == 2)
+    memory.register_exec(OPEN_MENU_DIALOGUE, None)
+
+
+def check_leaving_dungeon_list(game: Game) -> None:
+    walk_to_dungeon_list(game)
+    for key in ("A", "B", "B"):
+        game.press(key, hold=4, settle=60)
+    check("B in the list still stays in town", dungeon_list_place(game) is None and not game.team())
+    game.press("X", hold=4, settle=60)
+    check("the town goes on after it", game.read_u32(TOWN_MENU_POINTER) != 0)
+
+
 def main() -> None:
     game = Game(PATCHED_ROM)
     game.start_first_dungeon()
@@ -301,6 +368,8 @@ def main() -> None:
         check_rename_on_team,
         check_farewell,
         check_farewell_on_team,
+        check_dungeon_question,
+        check_leaving_dungeon_list,
     ):
         game.emulator.savestate.load_file(str(STATE))
         game.run(10)

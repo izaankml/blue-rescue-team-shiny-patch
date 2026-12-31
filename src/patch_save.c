@@ -1,17 +1,20 @@
 // Stores the patch's data in two parts of the save block that the game leaves
-// unused: the settings in the 63 bytes at its end, and the list of shiny Pokémon
-// and Exp All's banks at the end of the space for the roster. The game's own
-// checksum covers both.
+// unused: the settings and the recruits a run sent home in the 63 bytes at its
+// end, and the list of shiny Pokémon and Exp All's banks at the end of the space
+// for the roster. The game's own checksum covers both.
 
 #include "exp_all.h"
 #include "extra_roster_spot.h"
 #include "patch_save.h"
+#include "recruiting.h"
 #include "roster.h"
 #include "settings.h"
 
 #define PATCH_SAVE_MAGIC 0x594E4853 // "SHNY"
 
-#define SETTINGS_SAVE_SIZE 63
+#define SETTINGS_SPACE 63
+// At the end of the space, so the settings can grow before them
+#define RUN_RECRUITS_OFFSET (SETTINGS_SPACE - RUN_RECRUITS_SAVE_SIZE)
 #define ROSTER_SPACE_UNUSED 1149
 #define SETTINGS_SAVE_VERSION 2
 #define ROSTER_SAVE_VERSION 1
@@ -34,7 +37,8 @@ typedef struct RosterSave
     uint8_t shinies[(SAVED_POKEMON + 7) / 8]; // One bit each
 } RosterSave;
 
-_Static_assert(sizeof(SettingsSave) <= SETTINGS_SAVE_SIZE, "The patch's settings must fit in the unused save space");
+_Static_assert(sizeof(SettingsSave) <= RUN_RECRUITS_OFFSET,
+    "The patch's settings and a run's recruits must fit in the unused save space");
 _Static_assert(sizeof(RosterSave) + EXP_ALL_SAVE_SIZE + EXTRA_SPOT_SAVE_SIZE <= ROSTER_SPACE_UNUSED,
     "The shiny list, Exp All, and the extra spot must fit in the unused save space");
 
@@ -64,6 +68,7 @@ uint32_t SaveMailAndSettings(uint8_t *buffer, uint32_t mailSize)
     };
 
     CopyBytes(buffer + mailSize, &save, sizeof(save));
+    SaveRunRecruits(buffer + mailSize + RUN_RECRUITS_OFFSET);
     return mailResult;
 }
 
@@ -78,6 +83,7 @@ uint32_t RestoreMailAndSettings(uint8_t *buffer, uint32_t mailSize)
         gSettings = save.settings;
         RepairSettings();
     }
+    RestoreRunRecruits(buffer + mailSize + RUN_RECRUITS_OFFSET);
     return RestoreMailInfo(buffer, mailSize);
 }
 

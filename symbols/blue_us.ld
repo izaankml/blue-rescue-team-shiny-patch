@@ -64,14 +64,6 @@ ResetCuesAfterEntry             = 0x02150EF8;
 IsOriginalStarterInTown         = 0x0215C4A8;
 gTownCharacters                 = 0x02165F0C;
 
-/* Auto-pilot */
-gLatestInputs                   = 0x020F5CB0;
-GetTile                         = 0x02152574;
-ContinueDash                    = 0x0216E224;
-ShowDungeonStairsMenu           = 0x02177E84;
-CanAttackInDirection            = 0x02188920;
-CannotAttack                    = 0x02188BEC;
-
 /* Dungeon Others menu */
 gDungeonMenu                    = 0x0213CD94;
 IsFloorwideFixedRoom            = 0x0206A0E8;
@@ -119,16 +111,84 @@ gFriendListMenu                 = 0x020EAE38;
 HandleMailboxMenu               = 0x0204365C;
 ListMailboxEntries              = 0x020438F0;
 SetMailboxState                 = 0x02043D44;
+ListMailActions                 = 0x02043790;
+HandleMailActionMenu            = 0x020433F4;
+IsMailboxEmpty                  = 0x02040020;
+CloseMailList                   = 0x020402B8;
+FillMailboxGaps                 = 0x02067A2C;
+ClearMail                       = 0x02067ACC;
+GetMail                         = 0x02067B70;
 gMailbox                        = 0x020EAE8C;
 
+/* Dungeon list in town */
+DungeonListMenu_Init            = 0x02045904;
+DungeonListMenu_MoveMenuTo      = 0x02045898;
+DungeonListMenu_GetInput        = 0x020457F8;
+DungeonListMenu_GetCurrentRescueDungeonId = 0x020457D0;
+DungeonListMenu_Free            = 0x02045750;
+GetRescueDungeonName            = 0x02068534;
+ResetTextbox                    = 0x02145194;
+gDungeonListMenu                = 0x020EAE9C;
+
+/* Intro */
+RunTownOrDemo                   = 0x0200CAD0;
+gIsPlayingDemo                  = 0x0213CDD0;
+
+/* Message boxes */
+DisplayDungeonLoggableMessage   = 0x0215CD24;
+GrantGainedExpAfterEntry        = 0x0218B154;
+LevelUpTargetAfterEntry         = 0x0218AF44;
+gMessagePageFrames              = 0x02134220;
+gIsMessageInstant               = 0x02134224;
+gMessageFlags                   = 0x02134228;
+gMessageTextLeft                = 0x02134234;
+gMessageLettersPerFrame         = 0x02134248;
+
 /* Team */
-ListTeamMembers                 = 0x0205B5D8;
+gToolbox                        = 0x020EAF98;
 SendHomeAllButLeader            = 0x0205B80C;
 SendHomeAllButLeaderAndPartner  = 0x0205B890;
+SetStoryFlags                   = 0x0200CD1C;
 gRecruitedPokemon               = 0x020EAF94;
 
+/* Shops and storage */
+gStorageWork                    = 0x020EAD74;
+gRockStorageWork                = 0x020EAD78;
+gKecleonWork                    = 0x020EAD7C;
+gItemListWork                   = 0x020EAD98;
+gLinkShopWork                   = 0x020EADEC;
+gFormatArgs                     = 0x02134278;
+gCommonCancel                   = 0x020A26C8;
+gCommonTake                     = 0x020A26D4;
+gCommonStore                    = 0x020A26E0;
+gCommonInfo                     = 0x020A26F0;
+gStoredAwayTexts                = 0x020A63A0;
+OpenPortraitDialogue            = 0x0201DAC8;
+UpdateStorageMessage            = 0x020209D0;
+ListStorageAnswers              = 0x02021280;
+SetStorageState                 = 0x02022174;
+CountMarkedItems                = 0x02026050;
+ClearMarkedItems                = 0x02026084;
+CanStoreListedItem              = 0x02026160;
+UpdateItemList                  = 0x02026954;
+IsStorageFull                   = 0x02029428;
+IsStorageEmpty                  = 0x0202948C;
+WriteTownItemName               = 0x020608CC;
+HighlightWindowRow              = 0x01FF950C;
+SetListTouchInput               = 0x02141DC0;
+
+/* The town's item list */
+gTownItemList                   = 0x020EAE08;
+ChooseItemAction                = 0x0201BDE0;
+CloseItemList                   = 0x02026818;
+UpdateItemListMessage           = 0x020324A8;
+EatGummiAfterMenu               = 0x020326A4;
+ListItemActions                 = 0x02032904;
+SetItemListState                = 0x020330E0;
+WritePokemonName                = 0x0205B164;
+
 /* Saving */
-WriteCardBackup                 = 0x0200803C;
+WriteCardBackup               = 0x0200803C;
 
 /* New game */
 AskQuizQuestion                 = 0x02058B58;
@@ -177,6 +237,7 @@ GetGlyphAfterEntry              = 0x01FF8E44;
 gQuizTracker                    = 0x020EAF88;
 gMonsterData                    = 0x02135090;
 ShowStarterPortrait             = 0x02058530;
+AwaitRevealEnd                  = 0x020588D4;
 gFormattedTypeStrings           = 0x020C8238;
 OpenPartnerMenu                 = 0x0205936C;
 HandlePartnerMenuInput          = 0x020592C0;
@@ -276,8 +337,93 @@ gText_ThePokemonCouldntJoinTeam = 0x021B2BBC;
 gText_FriendAreaIsFull          = 0x021B2CC0;
 gText_ReleaseForever            = 0x021B31C0;
 
+/* Ally items */
+UseUpActionItem                 = 0x0214A5A0;
+GetActionItem                   = 0x0214A640;
+GetConsumeMessage               = 0x0214CB0C;
+SpawnItemOnFloor                = 0x0214CF20;
+CanConsumeItem                  = 0x0214E528;
+ApplyItemEffect                 = 0x0214F494;
+GetTile                         = 0x021525EC;
+ItemMenuAskWhoReceives          = 0x02172B00;
+ItemMenuAgain                   = 0x02172B30;
+ItemMenuLeave                   = 0x02172B48;
+ShowMemberMenu                  = 0x02172F0C;
+ConsumeOwnItem                  = 0x0217B434;
+PlaceOwnItem                    = 0x0217B960;
+CannotAct                       = 0x02188CF8;
+StartMonsterHouse               = 0x02196A08;
+IsEdibleItem                    = 0x0205FE78;
+gText_PutItemOnGround           = 0x021B2880;
+gText_StickyDoesntWork          = 0x021B2EEC;
+gText_CantPutDownHere           = 0x021B2FA0;
+gMemberMenuCursor               = 0x021C2E98;
+
+/* Job warnings */
+GetJob                          = 0x02066D58;
+ShowStairsMenu                  = 0x02177E84;
+
+/* Fight beside me */
+GetCrossableTerrain             = 0x02189CCC;
+CanCrossWalls                   = 0x02189A90;
+HasHeldItem                     = 0x0214C1C0;
+CanTargetEntity                 = 0x0214AA60;
+IsTacticSet                     = 0x02187CAC;
+GetTreatment                    = 0x02188050;
+CanWalkInDirection              = 0x021884B4;
+ChooseTargetPosition            = 0x02197A20;
+IsTargetEligible                = 0x021988C4;
+ActsInBossFight                 = 0x021A5118;
+gDirectionSteps                 = 0x021AF03C;
+gTurnOrder                      = 0x021AF07C;
+
+/* Summary and IQ skills */
+gSummaryArrowZones              = 0x021C16D4;
+gDungeonSubMenuItemsCount       = 0x021C2924;
+gText_IQSkills                  = 0x020C44C0;
+gText_NoIQ                      = 0x020C4578;
+gIQSkillGroups                  = 0x020C0EA4;
+ShowPokemonSummaryWindow        = 0x0205D958;
+IsScreenTouched                 = 0x02007198;
+GetTouchedArrow                 = 0x02019E9C;
+ShowDownArrowSprite             = 0x021737E8;
+ShowUpArrowSprite               = 0x02173968;
+ScrollDownWindow                = 0x01FF8D68;
+ScrollUpWindow                  = 0x01FF8C14;
+ShowStatusDescription           = 0x021731D8;
+ShowIQDescription               = 0x02173480;
+ResetDungeonMenu                = 0x02172BC0;
+CreateDungeonMenuSubWindow      = 0x02170354;
+CanSubMenuItemBeChosen          = 0x0214A418;
+ChangeDungeonCameraPos          = 0x02150D30;
+LoadIQSkills                    = 0x02187BAC;
+CannotAct                       = 0x02188ED8;
+PlayDungeonStartButtonSE        = 0x021A30B4;
+PlayDungeonCancelSE             = 0x021A30C8;
+PlayDungeonConfirmationSE       = 0x021A30F8;
+PlayDungeonCursorSE             = 0x021A3110;
+IsIQSkillSet                    = 0x0205CE08;
+ToggleIQSkill                   = 0x0205CF54;
+GetNumAvailableIQSkills         = 0x0205CFBC;
+GetIQSkillName                  = 0x0205D128;
+gTownIQList                     = 0x020EADAC;
+MemoryFree                      = 0x02010DC8;
+gFriendList                     = 0x020EAE28;
+GetFriendListChoice             = 0x02034840;
+UpdateMenuPages                 = 0x0201AC30;
+gTownSummary                    = 0x020EAE30;
+PrintTownSummary                = 0x02034C90;
+ShowTownSummaryWindows          = 0x02034CCC;
+DrawTownSummary                 = 0x02034DA4;
+UpdateTownSummary               = 0x02034DBC;
+
+/* Full team */
+WriteItemName                  = 0x0214D77C;
+SpawnDroppedItem                = 0x0214CA78;
+GrantGainedExp                  = 0x0218B150;
+
 /* Exp All */
-GatherTeam                      = 0x0217FA5C;
+GatherTeam                     = 0x0217FA5C;
 EvolveInTown                    = 0x0205D138;
 InitializeRecruitedPokemon      = 0x0205C2A4;
 IsLevelResetDungeon             = 0x0205EEF8;
@@ -304,6 +450,7 @@ BattleJoinRefused               = 0x02186C68;
 BattleJoinAfterRoomCheck        = 0x02186C74;
 BattleJoinCouldNotSpawn         = 0x02186E0C;
 BattleJoinAfterCount            = 0x02186DD0;
+BattleJoinAfterSpawn            = 0x02186E2C;
 PeacefulJoinEnd                 = 0x02186A04;
 PeacefulJoinAfterRoomCheck      = 0x02186798;
 PeacefulJoinAfterCount          = 0x021868F4;

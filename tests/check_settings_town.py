@@ -1,22 +1,40 @@
 """Checks the settings in town: the Others menu, Wigglytuff's shop, persistent party, and saving.
+Checks that a kept team stays behind when the hero and the partner flee.
 
 Writes the savestate that check_soft_reset.py loads.
 """
 
 from checks import check, finish
 from game import DEFAULT_SETTINGS as DEFAULTS
-from game import PATCHED_ROM, PROJECT, Game, free_memory, patch_symbols
-from town import OTHERS_START, branch, close_town_menu, in_place_of_others
+from game import (
+    DUNGEON_POINTER,
+    PATCHED_ROM,
+    PROJECT,
+    SCENARIO_MAIN,
+    SPECIES_OFFSET,
+    Game,
+    free_memory,
+    patch_symbols,
+)
+from town import OTHERS_START, branch, close_town_menu, in_place_of_others, start_scene
 
 RECRUITS_POINTER = 0x020EAF94
 RECRUIT_SIZE = 64
 RECRUIT_COUNT = 413
 RECRUIT_EXISTS_ON_TEAM = 3
 RECRUIT_ON_TEAM = 2
+IS_LEADER_OFFSET, JOINED_AT_OFFSET = 2, 4
+THUNDERWAVE_CAVE = 1
+
+# The scene that leads into Lapis Cave, and the story's chapter and scene before the escape and during it
+LAPIS_CAVE_ENTRY, SETTING_OFF = 193, 1
+BEFORE_THE_ESCAPE, ESCAPE = (10, 3), (11, 4)
+RECRUITING_CLOSED_OFFSET = 0x64E
+FOLLOWERS = (16, 19)  # Pidgey and Rattata
 
 SHOP_FUNCTIONS = (0x020323A0, 0x020322C4, 0x02032280)
 
-CHANGED = (3, 2, 0, 0, 1, 0, 1, 100, 8192, 1)
+CHANGED = (3, 2, 0, 0, 1, 0, 1, 2, 100, 8192, 1)
 STATE = PROJECT / "build" / "check_settings_town.dst"
 
 
@@ -79,12 +97,8 @@ def check_persistent_party(game: Game) -> None:
     check("the team base starts with the hero and the partner", len(starters) == 2)
     for function in ("EndDayWithFirstLeader", "EndDayWithAnyLeader"):
         check(
-            f"{function}: the first two allies stay and a third goes home",
-            end_day(function, 1, added) == ([*starters, added[0]], True),
-        )
-        check(
-            f"{function}: nobody is reported as leaving when everyone stays",
-            end_day(function, 1, added[:1]) == ([*starters, added[0]], False),
+            f"{function}: a full team stays, and nobody is reported as leaving",
+            end_day(function, 1, added) == ([*starters, *added], False),
         )
     check("with persistent party off, recruits go home", end_day("EndDayWithFirstLeader", 0, added) == (starters, True))
 
@@ -122,6 +136,41 @@ def check_save(game: Game) -> None:
     check("the save loads after a soft reset", game.load_save() and game.settings() == CHANGED)
 
 
+def enter_lapis_cave(game: Game, story: tuple[int, int]) -> tuple[list[int], bool]:
+    """Sets off for Lapis Cave with two recruits on the team, at a point of the story.
+    Gives the species that enter, and whether the dungeon has recruiting closed."""
+    game.emulator.savestate.load_file(str(STATE))
+    game.run(10)
+    recruits = game.read_u32(RECRUITS_POINTER)
+    on_team = [index for index in range(RECRUIT_COUNT) if game.read_u16(recruits + index * RECRUIT_SIZE) & RECRUIT_ON_TEAM]
+    partner = next(index for index in on_team if not game.read_u8(recruits + index * RECRUIT_SIZE + IS_LEADER_OFFSET))
+    for index, species in zip((RECRUIT_COUNT - 2, RECRUIT_COUNT - 1), FOLLOWERS):
+        recruit = recruits + index * RECRUIT_SIZE
+        for offset in range(RECRUIT_SIZE):
+            game.write_u8(recruit + offset, game.read_u8(recruits + partner * RECRUIT_SIZE + offset))
+        game.write_u8(recruit + JOINED_AT_OFFSET, THUNDERWAVE_CAVE)
+        game.write_u16(recruit + SPECIES_OFFSET, species)
+    for offset, value in enumerate(story):
+        game.write_u8(SCENARIO_MAIN + offset, value)
+    start_scene(game, LAPIS_CAVE_ENTRY, SETTING_OFF)
+    for _ in range(400):
+        if game.team():
+            break
+        game.press("A", hold=4, settle=16)
+    game.wait_for_move()
+    closed = bool(game.read_u8(game.read_u32(DUNGEON_POINTER) + RECRUITING_CLOSED_OFFSET))
+    return [member["species"] for member in game.team()], closed
+
+
+def check_fugitives(game: Game) -> None:
+    team, closed = enter_lapis_cave(game, BEFORE_THE_ESCAPE)
+    check(f"a team of four enters a dungeon together ({team})", len(team) == 4 and set(FOLLOWERS) <= set(team) and not closed)
+    starters = [species for species in team if species not in FOLLOWERS]
+    team, closed = enter_lapis_cave(game, ESCAPE)
+    game.screenshot(PROJECT / "build" / "shots" / "check_settings_town_fugitives.png")
+    check(f"the hero and the partner flee alone ({team})", team == starters and closed)
+
+
 def main() -> None:
     game = Game(PATCHED_ROM)
     game.start_first_dungeon()
@@ -133,6 +182,7 @@ def main() -> None:
     check_shop(game)
     check_persistent_party(game)
     check_save(game)
+    check_fugitives(game)
     finish()
 
 

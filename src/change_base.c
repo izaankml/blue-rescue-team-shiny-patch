@@ -2,13 +2,10 @@
 // shape from the hero's species, and this chooses another one once the base is finished.
 
 #include "change_base.h"
-#include "menu.h"
+#include "mailbox.h"
 
 #define GAME_ENTRY_COUNT 3 // Check Mail, Job List, and PKMN News
-#define MAX_ENTRIES 8
 #define ACTION_CHANGE_BASE 9
-#define MAILBOX_STATE_MAIN 1
-#define MAILBOX_STATE_EXIT 3
 
 #define BASE_COUNT 16
 #define BASES_PER_PAGE 8
@@ -36,25 +33,8 @@ enum GroundPlace
     GROUND_PLACE_TEAM_BASE = 10,
 };
 
-typedef struct Mailbox
-{
-    int32_t state;
-    uint8_t unk4[0x60];
-    int32_t selectedAction;
-    uint8_t unk68[0x50];
-    MenuItem items[MAX_ENTRIES];
-    uint16_t isDisabled[MAX_ENTRIES];
-} Mailbox;
-
-_Static_assert(offsetof(Mailbox, selectedAction) == 0x64, "Mailbox.selectedAction");
-_Static_assert(offsetof(Mailbox, items) == 0xB8, "Mailbox.items");
-_Static_assert(offsetof(Mailbox, isDisabled) == 0xF8, "Mailbox.isDisabled");
-
-extern Mailbox *gMailbox;
-
 void ListMailboxEntries(void);
 void HandleMailboxMenu(void);
-void SetMailboxState(int32_t state);
 
 int32_t GetScriptVarValue(void *localVariables, int32_t variable);
 void SetScriptVarValue(void *localVariables, int32_t variable, int32_t value);

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #define MAX_TEAM_MEMBERS 4
+#define MAX_WILD_POKEMON 16
 #define MAX_DUNGEON_POKEMON 20
 #define MAX_MON_MOVES 4
 
@@ -57,8 +58,6 @@ enum ActionId
     ACTION_WALK = 2,
     ACTION_USE_MOVE = 20,
     ACTION_STRUGGLE = 23,
-    ACTION_TAKE_STAIRS = 38,
-    ACTION_ATTACK = 50,
 };
 
 enum Direction
@@ -71,7 +70,6 @@ enum Direction
     DIRECTION_NORTHWEST,
     DIRECTION_WEST,
     DIRECTION_SOUTHWEST,
-    DIRECTION_COUNT,
 };
 
 typedef struct ActionContainer
@@ -80,11 +78,9 @@ typedef struct ActionContainer
     uint8_t direction;
     uint8_t unk3;
     uint8_t teamSlot;
-    uint8_t unk5;
-    int16_t position[2];
+    uint8_t unk5[5];
     uint8_t moveSlot;
-    uint8_t unkB;
-    int16_t secondPosition[2];
+    uint8_t unkB[5];
 } ActionContainer;
 
 #define MOVE_FLAG_EXISTS (1 << 0)
@@ -101,10 +97,17 @@ typedef struct Move
     uint8_t ginseng;
 } Move;
 
-enum ShopkeeperMode
+#define TOOLBOX_SIZE 20
+#define ITEM_FLAG_EXISTS (1 << 0)
+#define ITEM_FLAG_SET (1 << 4) // L+R throws it
+#define ITEM_POKE 105 // Money
+
+typedef struct Item
 {
-    SHOPKEEPER_MODE_NONE,
-};
+    uint8_t flags;
+    uint8_t quantity;
+    uint8_t id;
+} Item;
 
 // Roles of Pokémon that take no part in a fight
 enum Behavior
@@ -116,17 +119,25 @@ enum Behavior
     BEHAVIOR_ALAKAZAM_2 = 12,
 };
 
-enum BurnStatus
+typedef struct TilePosition
 {
-    STATUS_PARALYSIS = 4,
-};
+    int16_t x;
+    int16_t y;
+} TilePosition;
 
-enum CringeStatus
+// What a Pokémon that acts on its own is after
+typedef struct Target
 {
-    STATUS_CRINGE = 1,
-    STATUS_CONFUSED = 2,
-    STATUS_COWERING = 4,
-};
+    uint8_t objective;
+    bool isBlocked; // Another Pokémon stands in the way
+    bool isEnemy;
+    bool turnsAway;
+    uint16_t spawnId; // Tells whether the target is still the same Pokémon
+    uint8_t unk6[2];
+    struct Entity *entity;
+    uint8_t unkC[4];
+    TilePosition position;
+} Target;
 
 typedef struct EntityInfo
 {
@@ -135,28 +146,43 @@ typedef struct EntityInfo
     int16_t apparentId;
     bool isNotTeamMember;
     bool isTeamLeader;
-    uint8_t shopkeeperMode;
+    uint8_t shopRole; // 1 for a shop's owner
     uint8_t level;
     uint8_t teamIndex; // Its place in the dungeon team, for a team member
-    uint8_t unkB[0x35];
+    uint8_t unkB[3];
+    int16_t hp;
+    int16_t maxHp;
+    uint8_t unk12[0x2E];
     uint8_t joinedAt;
     uint8_t unk41;
     ActionContainer action;
-    uint8_t unk52[0x46];
-    uint8_t behavior;
-    uint8_t unk99[2];
-    uint8_t burnStatus;
-    uint8_t unk9C[0x10];
-    uint8_t cringeStatus;
-    uint8_t unkAD[0x47];
+    uint8_t unk52[8];
+    Item heldItem;
+    uint8_t unk5D[0x13];
+    Target target;
+    uint8_t iqSkillMenuFlags[3]; // As chosen in the menu, for LoadIQSkills to put into use
+    uint8_t unk87[3];
+    uint8_t tactic;
+    uint8_t unk8B[0xD];
+    uint8_t behavior; // 0 for an ordinary Pokémon
+    uint8_t sleepStatus;
+    uint8_t sleepTurns;
+    uint8_t unk9B[5];
+    uint8_t frozenStatus;
+    uint8_t unkA1[0x2A];
+    uint8_t muzzledStatus; // 1 while muzzled
+    uint8_t unkCC[0xD];
+    bool usesHeldItem; // The player ordered it to
+    uint8_t unkDA[0x16];
+    int32_t wanders;
     Move moves[MAX_MON_MOVES];
-    uint8_t unk10C[2];
-    FixedPoint belly;
-    uint8_t unk112[8];
+    uint8_t unk10C[0xE];
     uint8_t attacking;
     uint8_t unk11B[5];
     uint16_t visualFlags;
-    uint8_t unk122[0xC];
+    uint8_t unk122[7];
+    bool canBeChosen; // In the menu that asks for a team member
+    uint8_t unk12A[4];
     uint8_t wishMotion; // Set while Jirachi grants a wish, and cleared once it is granted
     uint8_t unk12F[6];
     uint8_t spriteSlot; // The first of its sprite slots, in the team's or the wild table
@@ -164,8 +190,6 @@ typedef struct EntityInfo
     uint8_t unk137[0x91];
     uint32_t expGainedInTurn; // Added to its exp, with a message, when the turn ends
 } EntityInfo;
-
-#define ENTITY_TYPE_MONSTER 1
 
 typedef struct Entity
 {
@@ -176,31 +200,26 @@ typedef struct Entity
     int32_t pixelPos[2]; // Where it is drawn: x, then y
     uint8_t unk14[0xC];
     bool isVisible;
-    uint8_t unk21[0x47];
+    uint8_t unk21[5];
+    uint16_t spawnId;
+    uint8_t unk28[0x40];
     uint16_t spriteTile; // The first sprite tile of its slots
     uint8_t unk6A[6];
     EntityInfo *info;
 } Entity;
 
-#define MAP_WIDTH 56
-#define MAP_HEIGHT 32
-#define MAX_ROOMS 32 // Higher numbers stand for corridors and special tiles
-
-#define TERRAIN_IMPASSABLE_WALL 0x10
-#define TERRAIN_STAIRS 0x200
-
-#define VISIBILITY_REVEALED 1
+#define DUNGEON_WIDTH 56
+#define DUNGEON_HEIGHT 32
+#define DIRECTION_COUNT 8
 
 typedef struct Tile
 {
     uint16_t terrainFlags;
-    uint16_t visibility;
-    uint8_t unk4;
-    uint8_t room;
-    uint8_t walkableDirections[4]; // One bit per direction, for normal ground first
+    uint8_t unk2[4];
+    uint8_t openDirections[4]; // A bit for each direction, for each kind of terrain a Pokémon can cross
     uint8_t unkA[2];
     Entity *monster;
-    Entity *object;
+    Entity *object; // An item or a trap
 } Tile;
 
 // A file opened from one of the game's archives
@@ -240,34 +259,47 @@ typedef struct Dungeon
     uint8_t missionKind;
     uint8_t unk669;
     uint8_t windPhase; // 0 until the first warning
-    uint8_t unk66B[0x2E42];
+    uint8_t unk66B[0x2CF1];
+    bool hasDecoy;
+    uint8_t unk335D[0x14B];
+    bool forcesMonsterHouse;
+    uint8_t unk34A9[4];
     uint8_t cutscene; // The boss room's scene, chosen from the story's progress
     uint8_t unk34AE[6];
     int16_t fixedRoomNumber; // 0 on a generated floor
     uint8_t unk34B6[0xDE5E];
     Entity *teamPokemon[MAX_TEAM_MEMBERS];
-    uint8_t unk11324[0x40];
+    Entity *wildPokemon[MAX_WILD_POKEMON];
     Entity *allPokemon[MAX_DUNGEON_POKEMON]; // The team first, then the wild ones
     uint8_t unk113B4[0x4BC8];
     OpenedFile *paletteFile; // The 14 palettes that sprites share
-    uint8_t unk15F80[0x32];
-    bool isTurningInPlace; // The player is choosing a direction to face
 } Dungeon;
 
 _Static_assert(offsetof(ActionContainer, teamSlot) == 4, "ActionContainer.teamSlot");
 _Static_assert(offsetof(ActionContainer, moveSlot) == 10, "ActionContainer.moveSlot");
 _Static_assert(sizeof(ActionContainer) == 16, "ActionContainer");
 _Static_assert(sizeof(Move) == 6, "Move");
-_Static_assert(sizeof(Tile) == 0x14, "Tile");
-_Static_assert(offsetof(EntityInfo, behavior) == 0x98, "EntityInfo.behavior");
-_Static_assert(offsetof(EntityInfo, burnStatus) == 0x9B, "EntityInfo.burnStatus");
-_Static_assert(offsetof(EntityInfo, cringeStatus) == 0xAC, "EntityInfo.cringeStatus");
-_Static_assert(offsetof(EntityInfo, belly) == 0x10E, "EntityInfo.belly");
-_Static_assert(offsetof(Dungeon, floor) == 0x63D, "Dungeon.floor");
+_Static_assert(offsetof(Tile, openDirections) == 6, "Tile.openDirections");
+_Static_assert(offsetof(Tile, object) == 0x10, "Tile.object");
 _Static_assert(offsetof(Dungeon, allPokemon) == 0x11364, "Dungeon.allPokemon");
-_Static_assert(offsetof(Dungeon, isTurningInPlace) == 0x15FB2, "Dungeon.isTurningInPlace");
 _Static_assert(offsetof(EntityInfo, joinedAt) == 0x40, "EntityInfo.joinedAt");
 _Static_assert(offsetof(EntityInfo, action) == 0x42, "EntityInfo.action");
+_Static_assert(sizeof(Item) == 3, "Item");
+_Static_assert(offsetof(EntityInfo, heldItem) == 0x5A, "EntityInfo.heldItem");
+_Static_assert(offsetof(EntityInfo, hp) == 0xE, "EntityInfo.hp");
+_Static_assert(offsetof(Target, position) == 0x10, "Target.position");
+_Static_assert(offsetof(EntityInfo, target) == 0x70, "EntityInfo.target");
+_Static_assert(offsetof(EntityInfo, tactic) == 0x8A, "EntityInfo.tactic");
+_Static_assert(offsetof(EntityInfo, behavior) == 0x98, "EntityInfo.behavior");
+_Static_assert(offsetof(EntityInfo, frozenStatus) == 0xA0, "EntityInfo.frozenStatus");
+_Static_assert(offsetof(EntityInfo, usesHeldItem) == 0xD9, "EntityInfo.usesHeldItem");
+_Static_assert(offsetof(EntityInfo, wanders) == 0xF0, "EntityInfo.wanders");
+_Static_assert(offsetof(Entity, spawnId) == 0x26, "Entity.spawnId");
+_Static_assert(offsetof(Dungeon, hasDecoy) == 0x335C, "Dungeon.hasDecoy");
+_Static_assert(offsetof(Dungeon, wildPokemon) == 0x11324, "Dungeon.wildPokemon");
+_Static_assert(offsetof(EntityInfo, muzzledStatus) == 0xCB, "EntityInfo.muzzledStatus");
+_Static_assert(offsetof(EntityInfo, canBeChosen) == 0x129, "EntityInfo.canBeChosen");
+_Static_assert(offsetof(Dungeon, forcesMonsterHouse) == 0x34A8, "Dungeon.forcesMonsterHouse");
 _Static_assert(offsetof(EntityInfo, moves) == 0xF4, "EntityInfo.moves");
 _Static_assert(offsetof(EntityInfo, attacking) == 0x11A, "EntityInfo.attacking");
 _Static_assert(offsetof(EntityInfo, visualFlags) == 0x120, "EntityInfo.visualFlags");
@@ -308,6 +340,7 @@ int32_t GetLeaderActionId(void);
 void SetLeaderActionToNothing(bool resetParameters);
 void SetMonsterActionFields(ActionContainer *action, int32_t actionId);
 bool IsFloorOver(void);
+const Tile *GetTile(int32_t posX, int32_t posY);
 bool EntityIsValid(Entity *entity);
 Entity *GetLeader(void);
 int32_t CalcSpeedStage(Entity *entity);
@@ -321,7 +354,6 @@ bool ShouldDisplayEntity(Entity *entity);
 void TurnEntity(Entity *entity, int32_t direction);
 void TickStatusAndHealthRegen(Entity *entity);
 void StopDashing(void);
-const Tile *GetTile(int32_t x, int32_t y);
 int32_t FixedPointToInt(FixedPoint number);
 
 #endif // DUNGEON_H

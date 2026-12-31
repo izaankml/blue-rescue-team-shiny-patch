@@ -173,22 +173,15 @@ def check_opening(game: Game, portraits: Portraits) -> None:
     check("the game is told which species have a portrait", list(available.values()) == [1, 1, 1, 0])
 
 
-def climb_to_scene(game: Game, dungeon_id: int, last_floor: int, prepare=None) -> None:
-    """Reaches a boss floor for the first time, and stops as its opening scene starts."""
-    start(game, with_settings(PURIST))
-    dungeon = game.read_u32(DUNGEON_POINTER)
-    for floor in (1, last_floor - 1):
-        set_dungeon(game, dungeon_id)
-        game.write_u8(dungeon + FLOOR_OFFSET, floor)
-        if floor > 1:
-            set_story_bosses_beaten(game, False)
-            if prepare is not None:
-                prepare(dungeon)
-        reach_next_floor(game)
-
-
-def watch_scene(game: Game, portraits: Portraits) -> dict[tuple[int, int], set[str]]:
-    """Presses through a scene. Gives the kinds of portraits of each speaker, with the species shown."""
+def watch_scene(
+    game: Game,
+    portraits: Portraits,
+    dungeon_id: int,
+    last_floor: int,
+    prepare,
+) -> dict[tuple[int, int], set[str]]:
+    """Reaches a boss floor for the first time and presses through its scene.
+    Gives the kinds of portraits of each speaker, with the species shown."""
     memory = game.emulator.memory
     registers = memory.register_arm9
     seen: dict[tuple[int, int], set[str]] = {}
@@ -198,7 +191,18 @@ def watch_scene(game: Game, portraits: Portraits) -> dict[tuple[int, int], set[s
             speaker = game.read_u16(registers.r8 + 4)
             seen.setdefault((speaker, registers.r6), set()).add(portraits.kind(registers.r0, registers.r6))
 
+    # Short scenes can end under the presses that reach the floor.
     memory.register_exec(SCENE_PORTRAIT_LOADED, on_loaded)
+    start(game, with_settings(PURIST))
+    dungeon = game.read_u32(DUNGEON_POINTER)
+    for floor in (1, last_floor - 1):
+        set_dungeon(game, dungeon_id)
+        game.write_u8(dungeon + FLOOR_OFFSET, floor)
+        if floor > 1:
+            set_story_bosses_beaten(game, False)
+            prepare(dungeon)
+        reach_next_floor(game)
+
     for press in range(300):
         if game.team() and game.awaiting_move():
             break
@@ -215,8 +219,7 @@ def check_scenes(game: Game, portraits: Portraits, hero: int, partner: int) -> N
             for member in game.team():
                 set_shiny(game, member["entity"], (member["species"] == partner) == partner_shiny)
 
-        climb_to_scene(game, MT_STEEL, 9, color_team)
-        seen = watch_scene(game, portraits)
+        seen = watch_scene(game, portraits, MT_STEEL, 9, color_team)
         shiny_speaker, normal_speaker = (SCENE_PARTNER, SCENE_HERO) if partner_shiny else (SCENE_HERO, SCENE_PARTNER)
         kinds = {speaker: found for (speaker, _), found in seen.items()}
         check(f"Skarmory has normal colors in its scene ({seen})", kinds.get(SKARMORY) in ({ORIGINAL}, {NORMAL}))
@@ -230,8 +233,7 @@ def check_scenes(game: Game, portraits: Portraits, hero: int, partner: int) -> N
         game.write_u8(dungeon + CAN_CHANGE_LEADER_OFFSET, 1)
         game.write_settings(ALWAYS_SHINY)
 
-    climb_to_scene(game, WESTERN_CAVE, 99, meet_shiny_mewtwo)
-    seen = watch_scene(game, portraits)
+    seen = watch_scene(game, portraits, WESTERN_CAVE, 99, meet_shiny_mewtwo)
     check(f"a shiny Mewtwo speaks with a shiny portrait ({seen})", seen.get((MEWTWO, MEWTWO)) == {SHINY})
 
 

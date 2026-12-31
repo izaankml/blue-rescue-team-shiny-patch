@@ -2,7 +2,6 @@
 // Explorers of Sky: each member becomes the leader while the player picks its
 // action, and the first member is the leader again while that action runs.
 
-#include "auto_pilot.h"
 #include "dungeon_menu.h"
 #include "move_shortcuts.h"
 #include "settings.h"
@@ -84,10 +83,9 @@ static uint32_t GetTeamSlotBit(const Entity *entity)
     return 0;
 }
 
-// Auto-pilot moves the leader only, so the other members act by themselves while it is on.
 bool IsTeamControlManual(void)
 {
-    return gSettings.teamControlManual && !IsAutoPilotOn();
+    return gSettings.teamControlManual;
 }
 
 bool IsFirstMemberWaiting(void)
@@ -128,7 +126,8 @@ bool RunFirstMemberTurn(bool resuming)
     return RunLeaderTurn(resuming);
 }
 
-void ForgetTappedDestination(void)
+// A tapped destination belongs to the member that was being controlled.
+static void ForgetTappedDestination(void)
 {
     gDungeon->tappedPosX = -1;
     gDungeon->tappedPosY = -1;
@@ -136,7 +135,6 @@ void ForgetTappedDestination(void)
 
 static void RunControlledTurn(Entity *ally)
 {
-    // A tapped destination belongs to the member that was being controlled.
     ForgetTappedDestination();
     // An ally joins a dash only if it already faces the way the dash goes.
     if (gDungeon->isDashing && ally->info->action.direction != sFirstMember->info->action.direction) {
@@ -222,7 +220,6 @@ bool ExecuteControlledAction(Entity *entity)
     if (IsTeamControlManual() && entity->info->action.id == ACTION_WALK) {
         IgnoreReleaseOfDashB();
     }
-    FinishAutoPilotChoice();
     actAgain = ExecuteEntityDungeonAction(entity);
     ResumeAllyLeadership(ally);
     return actAgain;

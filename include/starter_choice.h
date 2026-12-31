@@ -19,6 +19,9 @@ void StartWithHero(int32_t species);
 
 void ShowStarterPortraitIfAny(void);
 
+// After the reveal: asks whether to keep the hero that the quiz chose, and lists every Pokémon if not.
+void AwaitHeroConfirmation(void);
+
 // The quiz's partner menu, replaced by the full list when the hero was picked from it.
 void OpenPartnerMenuOrList(int32_t hero);
 uint32_t HandlePartnerMenuOrList(void);

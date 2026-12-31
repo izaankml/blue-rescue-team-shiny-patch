@@ -40,7 +40,25 @@
 #define NAME_COLOR "#C6"
 
 #define QUIZ_STATE_STARTER_REVEAL 5
+#define QUIZ_STATE_PARTNER_PROMPT 7
+#define QUIZ_DIALOGUE_FLAGS 0x101
 #define PARTNER_MENU_WAITING 0xFFFF
+#define HERO_PORTRAIT_X 12
+#define HERO_PORTRAIT_Y 6
+#define HERO_PORTRAIT_EXPRESSION 1 // The one of the reveal
+
+enum QuizHeroStep
+{
+    QUIZ_HERO_REVEALED,
+    QUIZ_HERO_AWAIT_ANSWER,
+    QUIZ_HERO_CHOOSE_ANOTHER,
+};
+
+enum QuizHeroAnswer
+{
+    ANSWER_KEEP_HERO = 1,
+    ANSWER_PICK_ANOTHER,
+};
 
 typedef struct QuizTracker
 {
@@ -51,6 +69,18 @@ typedef struct QuizTracker
     int32_t state;
 } QuizTracker;
 
+// The portrait beside a dialogue
+typedef struct DialoguePortrait
+{
+    const PortraitFile *file;
+    const PortraitImage *images;
+    Position pos;
+    uint8_t expression;
+    bool isFlipped;
+    uint8_t unkE[2];
+} DialoguePortrait;
+
+_Static_assert(offsetof(DialoguePortrait, expression) == 0xC, "DialoguePortrait.expression");
 _Static_assert(offsetof(QuizTracker, starter) == 0x8, "QuizTracker.starter");
 _Static_assert(offsetof(QuizTracker, state) == 0x34, "QuizTracker.state");
 
@@ -69,6 +99,7 @@ int32_t GetPokemonType(int32_t species, int32_t index);
 void DrawPortraitOnTilemap(uint8_t *windows, uint16_t *tilemap, int32_t windowId, const void *tiles, int32_t palette);
 void SetTopPaletteColor(int32_t index, const uint8_t *color);
 void ShowStarterPortrait(void);
+void AwaitRevealEnd(void);
 void OpenPartnerMenu(int32_t hero);
 uint32_t HandlePartnerMenuInput(void);
 void ClosePartnerMenu(void);
@@ -82,7 +113,14 @@ static struct
     int16_t hero; // MONSTER_NONE while the hero is being chosen
 } sStarterMenu;
 
+static const MenuItem sQuizHeroAnswers[] = {
+    {"Yes.", ANSWER_KEEP_HERO},
+    {"No.", ANSWER_PICK_ANOTHER},
+    {NULL, -1},
+};
+
 static bool sHeroPicked;
+static uint8_t sQuizHeroStep;
 
 static void PrintText(int32_t windowId, int32_t x, int32_t y, const char *text)
 {
@@ -256,6 +294,7 @@ static void ShowListWindow(void)
 void ResetStarterChoice(void)
 {
     sHeroPicked = false;
+    sQuizHeroStep = QUIZ_HERO_REVEALED;
 }
 
 void OpenStarterMenu(int32_t hero)
@@ -331,6 +370,87 @@ void ShowStarterPortraitIfAny(void)
 {
     if (HasPortrait(gQuizTracker->starter, 0)) {
         ShowStarterPortrait();
+    }
+}
+
+// Keeps the portrait of the reveal on the screen while it asks.
+static void AskToKeepHero(void)
+{
+    PortraitFile *file = OpenPortrait(gQuizTracker->starter);
+    DialoguePortrait portrait = {
+        .file = file,
+        .images = file->images,
+        .pos = {HERO_PORTRAIT_X, HERO_PORTRAIT_Y},
+        .expression = HERO_PORTRAIT_EXPRESSION,
+        .isFlipped = true,
+    };
+
+    CopyMonsterNameToBuffer(gFormatBuffer_Monsters, gQuizTracker->starter);
+    OpenMenuDialogue(
+        "#+Do you want to be $m0?", 0, ANSWER_KEEP_HERO, sQuizHeroAnswers, NULL, 3, 0, &portrait, QUIZ_DIALOGUE_FLAGS
+    );
+    CloseFile(file);
+    sQuizHeroStep = QUIZ_HERO_AWAIT_ANSWER;
+}
+
+static void AwaitKeepHeroAnswer(void)
+{
+    int32_t answer;
+
+    if (UpdateMenuDialogue(&answer) != 0) {
+        return;
+    }
+    if (answer == ANSWER_KEEP_HERO) {
+        gQuizTracker->state = QUIZ_STATE_PARTNER_PROMPT;
+        sQuizHeroStep = QUIZ_HERO_REVEALED;
+    }
+    else if (answer == ANSWER_PICK_ANOTHER) {
+        OpenStarterMenu(MONSTER_NONE);
+        sQuizHeroStep = QUIZ_HERO_CHOOSE_ANOTHER;
+    }
+    else {
+        AskToKeepHero();
+    }
+}
+
+static void ChooseAnotherHero(void)
+{
+    int32_t species = UpdateStarterMenu();
+
+    if (species == STARTER_MENU_OPEN) {
+        return;
+    }
+    CloseStarterMenu();
+    if (species == STARTER_MENU_BACK) {
+        AskToKeepHero();
+    }
+    else {
+        StartWithHero(species);
+        sQuizHeroStep = QUIZ_HERO_REVEALED;
+    }
+}
+
+void AwaitHeroConfirmation(void)
+{
+    if (sHeroPicked) {
+        AwaitRevealEnd();
+        return;
+    }
+    switch (sQuizHeroStep) {
+        case QUIZ_HERO_REVEALED: {
+            int32_t unused;
+
+            if (UpdateMenuDialogue(&unused) == 0) {
+                AskToKeepHero();
+            }
+            break;
+        }
+        case QUIZ_HERO_AWAIT_ANSWER:
+            AwaitKeepHeroAnswer();
+            break;
+        case QUIZ_HERO_CHOOSE_ANOTHER:
+            ChooseAnotherHero();
+            break;
     }
 }
 

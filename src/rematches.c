@@ -2,6 +2,7 @@
 // again in the rooms the original game leaves empty once the story has passed them.
 
 #include "dungeon.h"
+#include "recruiting.h"
 #include "rematches.h"
 #include "roster.h"
 
@@ -173,7 +174,7 @@ static void BringLatias(Entity *recruiter, bool shiny)
 // In place of the message that a Pokémon joined after a battle
 void LogJoinWithTwin(Entity *recruiter, const char *text, const DungeonMon *member)
 {
-    LogMessageWithPopupCheckUser(recruiter, text);
+    LogJoined(recruiter, text, member);
     if (member->species == SPECIES_LATIOS
         && gDungeon->fixedRoomNumber == FIXED_ROOM_NORTHERN_RANGE_LATIOS
         && !HasRecruitedMon(SPECIES_LATIAS)) {

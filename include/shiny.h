@@ -22,17 +22,22 @@ typedef struct SpawnInfo
     uint8_t behavior;
 } SpawnInfo;
 
-// A wild Pokémon that may join. The original game leaves the last two bytes listed here unused.
+// A wild Pokémon that may join. The original game leaves isShiny and the byte after it unused.
 typedef struct RecruitInfo
 {
     int16_t species;
-    uint8_t unk2[12];
+    int16_t posX;
+    int16_t posY;
+    uint8_t unk6[8];
     bool isShiny;
     uint8_t unkF;
+    uint8_t unk10[12];
+    Item heldItem;
 } RecruitInfo;
 
 _Static_assert(offsetof(SpawnInfo, behavior) == 2, "SpawnInfo.behavior");
 _Static_assert(offsetof(RecruitInfo, isShiny) == 14, "RecruitInfo.isShiny");
+_Static_assert(offsetof(RecruitInfo, heldItem) == 0x1C, "RecruitInfo.heldItem");
 
 // The N in "1 in N" for this species under the chosen rate.
 int32_t GetShinyOdds(int32_t species);

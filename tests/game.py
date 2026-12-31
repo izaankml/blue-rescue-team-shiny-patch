@@ -27,13 +27,16 @@ PATCH_ELF = Path(os.environ.get("BLUE_CHECK_PATCH_ELF", PROJECT / "build" / "pat
 OPENINGS = PROJECT / "build" / "openings"
 OPENINGS_KEPT = 8
 OPENING_CODE = (Path(__file__), Path(__file__).with_name("session.py"))
-# Matches Settings in include/settings.h, with one byte of padding before the custom rates.
-SETTINGS_FORMAT = "<7Bx3H"
-DEFAULT_SETTINGS = (0, 1, 1, 1, 0, 1, 0, 1024, 128, 32)
+# Matches Settings in include/settings.h.
+SETTINGS_FORMAT = "<8B3H"
+DEFAULT_SETTINGS = (0, 1, 1, 1, 0, 1, 0, 1, 1024, 128, 32)
 MANUAL_CONTROL_OFFSET = 4
+TEXT_SPEED_OFFSET = 7
 # Steps of the new game setup, in src/new_game_setup.c
 SETUP_AWAITING_STARTER_ANSWER = 3
 SETUP_CHOOSING_HERO = 4
+# Steps after the quiz's result, in src/starter_choice.c
+QUIZ_HERO_ASKED, QUIZ_HERO_LISTED = 1, 2
 WRITE_SAVE_CODE = 0x020190D8
 RESTORE_PATCH_DATA_CALL = 0x02018F4C
 WINDOW_COLOR = (32, 72, 104)
@@ -52,6 +55,10 @@ DUNGEON_POINTER = 0x020EB994
 LEADER_TURN_CODE = 0x02149F14
 LEADER_TURN_WORD = 0xE92D4030
 FREE_INPUT_CODE = 0x0216F7F8
+# In a dungeon Pokémon's info
+HP_OFFSET, MAX_HP_OFFSET = 0xE, 0x10
+# More than the wild Pokémon of an early dungeon can take in one turn
+SAFE_HP = 500
 
 ROSTER_POINTER = 0x020EAF94
 ROSTER_SIZE = 414
@@ -104,6 +111,7 @@ class Game(Session):
         self.free_input_frames = 0
         self.emulator.memory.register_exec(FREE_INPUT_CODE, self._on_free_input)
         self.setup_step = patch_symbols()["sStep"] if rom_path == PATCHED_ROM else None
+        self.quiz_hero_step = patch_symbols()["sQuizHeroStep"] if rom_path == PATCHED_ROM else None
         # Suites that test the starter choice turn this off and answer the question themselves.
         self.takes_quiz = True
 
@@ -168,6 +176,15 @@ class Game(Session):
                 return
             if setup_step == SETUP_CHOOSING_HERO:
                 # The list opened because the answers were not on the screen yet. B goes back to the question.
+                self.press("B", hold=4, settle=40)
+                return
+            quiz_step = self.read_u8(self.quiz_hero_step)
+            if quiz_step == QUIZ_HERO_ASKED:
+                # Keeps the hero that the quiz chose, which is the first answer.
+                self.press("B", hold=4, settle=70)
+                self.press("A", hold=4, settle=40)
+                return
+            if quiz_step == QUIZ_HERO_LISTED:
                 self.press("B", hold=4, settle=40)
                 return
         if step % 9 == 8:
@@ -292,6 +309,9 @@ class Game(Session):
             self.advance_story(step)
             if self.team():
                 break
+            if step % 90 == 89:
+                # Moves from DEL to a character on a name keyboard that opened under START, with no name to confirm.
+                self.press("RIGHT", hold=4, settle=12)
         else:
             raise RuntimeError("never reached the first dungeon")
         self.wait_for_move()
@@ -319,8 +339,19 @@ class Game(Session):
                     queue.append(neighbor)
         return None
 
+    def leader_is_on_stairs(self) -> bool:
+        """Whether the leader stands on the stairs. The game can also place the team there on a new floor."""
+        position = next(member["position"] for member in self.team() if member["leads"])
+        return bool(self.tile_terrain(*position) & TERRAIN_STAIRS)
+
+    def take_stairs_from_menu(self) -> None:
+        """Uses the stairs under the leader with Ground in the menu, which works for any member that leads."""
+        for key in ("X", "UP", "A", "A"):
+            self.press(key, hold=4, settle=40)
+
     def clear_dungeon(self, move_limit: int = 1500) -> None:
-        """Walks to the stairs on every floor, attacking whatever blocks the way, until the dungeon ends."""
+        """Walks to the stairs on every floor, attacking whatever blocks the way, until the dungeon ends.
+        The team gets more HP than one turn can take before each step, so luck in a fight does not end the run."""
         for _ in range(move_limit):
             # A floor change also unloads the team for a moment, so only a long absence ends the dungeon.
             frames_without_team = 0
@@ -329,11 +360,13 @@ class Game(Session):
                 self.press("A", hold=4, settle=16)
             if not self.team():
                 return
-            position = next(member["position"] for member in self.team() if member["leads"])
-            if self.tile_terrain(*position) & TERRAIN_STAIRS:
-                # Only the first member is asked about the stairs. Another one uses Ground in the menu.
-                for key in ("X", "UP", "A", "A"):
-                    self.press(key, hold=4, settle=40)
+            for member in self.team():
+                # The game lowers HP to its maximum on every turn.
+                self.write_u16(member["info"] + MAX_HP_OFFSET, SAFE_HP)
+                self.write_u16(member["info"] + HP_OFFSET, SAFE_HP)
+            if self.leader_is_on_stairs():
+                # Only the first member is asked about the stairs.
+                self.take_stairs_from_menu()
                 continue
             key = self.step_toward_stairs()
             if key is None:

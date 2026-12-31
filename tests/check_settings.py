@@ -3,7 +3,15 @@ with its info page, and the wind wait. The settings in town and in the save are 
 
 from checks import check, finish
 from game import DEFAULT_SETTINGS as DEFAULTS
-from game import DUNGEON_POINTER, PATCHED_ROM, PROJECT, SETUP_AWAITING_STARTER_ANSWER, Game, patch_symbols
+from game import (
+    DUNGEON_POINTER,
+    PATCHED_ROM,
+    PROJECT,
+    SETUP_AWAITING_STARTER_ANSWER,
+    TEXT_SPEED_OFFSET,
+    Game,
+    patch_symbols,
+)
 
 SHOTS = PROJECT / "build" / "shots"
 
@@ -18,7 +26,7 @@ SETUP_AWAITING_ANSWER = 1
 MENU_PAGE_OFFSET = 4
 MENU_HELP_ROW_OFFSET = 5
 PAGE_INFO = 3
-INFO_ENTRY = 7
+INFO_ENTRY = 8
 WINDOW_BLEND_REGISTER = 0x04000052
 
 
@@ -62,8 +70,12 @@ def check_dungeon_menu(game: Game) -> None:
     # Typing starts on the first digit of the current rate, 128.
     for key in ("A", "DOWN", "A", "UP", "A"):
         game.press(key, hold=4, settle=30)
-    check("dungeon menu: a custom rate can be typed", game.settings()[7:] == (1024, 228, 32))
-    for _ in range(4):
+    check("dungeon menu: a custom rate can be typed", game.settings()[8:] == (1024, 228, 32))
+    game.press("B", hold=4, settle=40)
+    game.tap(212, 58 + 12 * 7 - 5)
+    game.screenshot(SHOTS / "check_settings_text_speed.png")
+    check("dungeon menu: the last setting is the text speed", game.settings()[TEXT_SPEED_OFFSET] == 2)
+    for _ in range(3):
         game.press("B", hold=4, settle=40)
     game.write_settings(DEFAULTS)
     game.wait_for_move()
@@ -89,7 +101,7 @@ def check_info_page(game: Game) -> None:
     check("the info page leaves the game's window settings alone", game.read_u16(WINDOW_BLEND_REGISTER) == blend)
     game.press("B", hold=4, settle=30)
     check("B goes back from the info page to its entry", not is_open() and entry_is_selected())
-    game.tap(40, 58 + 12 * 7 - 5, hold=20, settle=30)
+    game.tap(40, 58 + 12 * INFO_ENTRY - 5, hold=20, settle=30)
     check("a tap opens the info page and letting go does not close it", is_open())
     game.tap(100, 100, hold=10, settle=30)
     check("another tap closes it", not is_open() and entry_is_selected())

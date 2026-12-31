@@ -1,16 +1,19 @@
 // Uses a move directly with L and A, B, X, or Y. The behavior follows Frostbyte's
 // Move Shortcuts for Explorers of Sky: holding L lists the moves beside their
-// buttons and holds back every other control except throwing with R.
+// buttons and holds back every other control except throwing with R. The item
+// that R throws is listed below the moves.
 
 #include "button_icons.h"
 #include "dungeon_menu.h"
 #include "menu.h"
 #include "move_shortcuts.h"
+#include "toolbox.h"
 
 #define ICON_COLUMN_X 7
 #define MOVE_COLUMN_X 12
 #define LINKED_MOVE_COLUMN_X 17
 #define PP_COLUMN_X 106
+#define ITEM_COLUMN_X 22
 #define DIVIDER_X 12
 #define DIVIDER_WIDTH 120
 
@@ -43,6 +46,7 @@ extern MenuInput gDungeonMenu;
 void DungeonShowWindows(const WindowTemplates *templates, bool clearFirst);
 void ResetDungeonWindows(int32_t kind, const char *name);
 void SubstitutePlaceholderStringTags(char *dest, const Entity *entity, uint32_t color);
+void WriteItemName(char *buffer, const Item *item);
 void BufferMoveName(char *dest, const Move *move, const MoveNameOptions *options);
 bool CanMonsterUseMove(Entity *entity, const Move *move, bool hasPPChecker);
 bool ShouldRunAwayAndShowEffect(Entity *entity, bool showEffect);
@@ -55,14 +59,14 @@ const char gControlsHelpDS[] =
     ICON_L "+" ICON_R ": Throw set item\n"
     ICON_R "+" ICON_DPAD ": Move diagonally\n"
     ICON_Y ": Rotate mode   " ICON_SELECT ": Floor map\n"
-    ICON_START ": Team control   " ICON_R "+" ICON_A ": Auto-pilot\n"
+    ICON_START ": Manual/auto team control\n"
     "Select item/move + " ICON_START ": Description";
 const char gControlsHelpGBA[] =
     ICON_L "+" ICON_A ICON_B ICON_X ICON_Y ": Use a move\n"
-    ICON_B "+" ICON_Y ": Message log   " ICON_SELECT ": Floor map\n"
+    ICON_B "+" ICON_Y ": Display message log\n"
     ICON_L "+" ICON_R ": Throw set item\n"
     ICON_R "+" ICON_DPAD ": Move diagonally\n"
-    ICON_START ": Rotate mode   " ICON_R "+" ICON_A ": Auto-pilot\n"
+    ICON_START ": Rotate mode   " ICON_SELECT ": Floor map\n"
     ICON_L "+" ICON_START ": Manual/auto team control\n"
     "Select item/move + " ICON_START ": Description";
 
@@ -123,10 +127,35 @@ static void DrawMove(Entity *leader, int32_t slot)
     PrintFormattedStringOnWindow(ICON_COLUMN_X, y, sShortcuts[slot].icon, 0, '\0');
 }
 
+// The item that the game throws with L and R, or NULL when none is set.
+static const Item *GetSetItem(void)
+{
+    const uint8_t wantedFlags = ITEM_FLAG_EXISTS | ITEM_FLAG_SET;
+
+    for (int32_t slot = 0; slot < TOOLBOX_SIZE; slot++) {
+        if ((gToolbox->items[slot].flags & wantedFlags) == wantedFlags) {
+            return &gToolbox->items[slot];
+        }
+    }
+    return NULL;
+}
+
+static void DrawSetItem(const Item *item)
+{
+    int32_t y = GetMenuEntryYCoord(&gDungeonMenu, MAX_MON_MOVES);
+
+    WriteItemName(gFormatBuffer_Items, item);
+    AddDoubleUnderScoreHighlight(0, DIVIDER_X, y - 2, DIVIDER_WIDTH, COLOR_WHITE);
+    PrintFormattedStringOnWindow(ITEM_COLUMN_X, y, "$i0", 0, '\0');
+    PrintFormattedStringOnWindow(ICON_COLUMN_X, y, ICON_R, 0, '\0');
+}
+
 static void OpenMoveList(Entity *leader)
 {
     WindowTemplates windows;
-    int32_t height = CalcEntriesTotalHeight(MAX_MON_MOVES, MENU_ENTRY_HEIGHT) + 2;
+    const Item *setItem = GetSetItem();
+    int32_t rowCount = setItem == NULL ? MAX_MON_MOVES : MAX_MON_MOVES + 1;
+    int32_t height = CalcEntriesTotalHeight(rowCount, MENU_ENTRY_HEIGHT) + 2;
 
     for (int32_t window = 0; window < MAX_WINDOWS; window++) {
         windows.id[window] = (WindowTemplate){.type = WINDOW_TYPE_NORMAL};
@@ -140,13 +169,16 @@ static void OpenMoveList(Entity *leader)
         .header = &sMoveListHeader,
     };
     DungeonShowWindows(&windows, true);
-    CreateMenuOnWindow(&gDungeonMenu, MAX_MON_MOVES, MAX_MON_MOVES, 0);
+    CreateMenuOnWindow(&gDungeonMenu, rowCount, rowCount, 0);
 
     BeginWindowText(0);
     SubstitutePlaceholderStringTags(gFormatBuffer_Monsters, leader, 0);
     PrintFormattedStringOnWindow(10, 0, gText_MovesOf, 0, '\0');
     for (int32_t slot = 0; slot < MAX_MON_MOVES; slot++) {
         DrawMove(leader, slot);
+    }
+    if (setItem != NULL) {
+        DrawSetItem(setItem);
     }
     EndWindowText(0);
     sIsListOpen = true;

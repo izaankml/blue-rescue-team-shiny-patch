@@ -1,6 +1,7 @@
 """Checks manual team control and the move shortcuts in the first dungeon of a new game."""
 
 from collections.abc import Callable
+from pathlib import Path
 
 from desmume.controls import Keys, keymask
 
@@ -32,11 +33,18 @@ MANUAL_SETTINGS = (*DEFAULT_SETTINGS[:MANUAL_CONTROL_OFFSET], 1, *DEFAULT_SETTIN
 GAME_OPTIONS_POINTER = 0x020EAFA4
 CONTROLS_DS_OFFSET = 6
 INVENTORY_POINTER = 0x020EAF98
-ITEM_EXISTS = 1
+ITEM_EXISTS, ITEM_SET = 1, 16
+ITEM_SIZE = 3
+STICK = 1
 ORAN_BERRY = 55
 QUICK_SEED = 65
 APPLE = 82
 BLOWBACK_ORB = 183
+
+# The menu that lists the moves while L is held, and the last name written into it
+LIST_ROW_COUNT = 0x0213CD94 + 0x22
+LIST_LAST_NAME = 0x02134450
+MOVE_ROWS = 4
 
 SPAWN_TRAP = 0x0214AF80
 FACING_HOOK = 0x0218EA3C
@@ -73,9 +81,9 @@ DIRECTION_IDS = {"DOWN": 0, "RIGHT": 2, "UP": 4, "LEFT": 6}
 BACK = {"DOWN": "UP", "UP": "DOWN", "LEFT": "RIGHT", "RIGHT": "LEFT"}
 
 
-def start(game: Game, manual: bool = True) -> tuple[dict, dict]:
+def start(game: Game, manual: bool = True, state: Path = STATE) -> tuple[dict, dict]:
     """Returns to the first floor without enemies. Gives the first member and its partner."""
-    game.emulator.savestate.load_file(str(STATE))
+    game.emulator.savestate.load_file(str(state))
     game.run(2)
     remove_enemies(game)
     game.write_settings(MANUAL_SETTINGS if manual else DEFAULT_SETTINGS)
@@ -122,11 +130,11 @@ def pass_turn(game: Game) -> None:
     game.wait_for_move()
 
 
-def put_in_bag(game: Game, item: int) -> None:
+def put_in_bag(game: Game, item: int, slot: int = 0, flags: int = ITEM_EXISTS, quantity: int = 0) -> None:
     # The first trip of the story has no bag.
     game.write_u8(game.read_u32(DUNGEON_POINTER) + HAS_BAG_OFFSET, 1)
-    for offset, value in enumerate((ITEM_EXISTS, 0, item)):
-        game.write_u8(game.read_u32(INVENTORY_POINTER) + offset, value)
+    for offset, value in enumerate((flags, quantity, item)):
+        game.write_u8(game.read_u32(INVENTORY_POINTER) + slot * ITEM_SIZE + offset, value)
 
 
 def move_pp(game: Game, member: dict) -> list[int]:
@@ -210,6 +218,37 @@ def check_shortcuts(game: Game) -> None:
     check("a link is used while one of its moves has PP", leads(game, partner))
 
 
+def check_set_item(game: Game) -> None:
+    def hold_l(picture: str | None = None) -> tuple[int, str]:
+        """The number of rows in the list, and the last name in it."""
+        mask = keymask(Keys.KEY_L)
+        game.emulator.input.keypad_add_key(mask)
+        game.run(20)
+        if picture is not None:
+            game.screenshot(PROJECT / "build" / "shots" / picture)
+        name = bytes(game.read_u8(LIST_LAST_NAME + index) for index in range(40)).split(b"\0")[0].decode("latin-1")
+        rows = game.read_u16(LIST_ROW_COUNT)
+        game.emulator.input.keypad_rm_key(mask)
+        game.run(20)
+        return rows, name
+
+    leader, partner = start(game)
+    put_in_bag(game, ORAN_BERRY)
+    put_in_bag(game, STICK, slot=1, quantity=9)
+    check("with no item set, holding L lists only the moves", hold_l()[0] == MOVE_ROWS)
+    put_in_bag(game, STICK, slot=1, flags=ITEM_EXISTS | ITEM_SET, quantity=9)
+    rows, name = hold_l("move_list_set_item.png")
+    check(f"the set item is listed below them ({name!r})", rows == MOVE_ROWS + 1 and "Stick 9" in name)
+    check("that uses no turn", leads(game, leader))
+
+    game.press("L", "R", hold=4, settle=60)
+    game.wait_for_move()
+    left = game.read_u8(game.read_u32(INVENTORY_POINTER) + ITEM_SIZE + 1)
+    check("L+R throws the listed item", left == 8 and leads(game, partner))
+    rows, name = hold_l()
+    check("the ally's list shows how many are left", rows == MOVE_ROWS + 1 and "Stick 8" in name)
+
+
 def check_traps(game: Game) -> None:
     def step_on_trap(manual: bool) -> tuple[bool, bool]:
         """Whether the partner set off a hidden trap, and whether it was still hidden before."""
@@ -284,7 +323,7 @@ def check_speed_and_belly(game: Game) -> None:
     def eat_quick_seed(manual: bool) -> tuple[dict, dict, int]:
         leader, partner = start(game, manual)
         put_in_bag(game, QUICK_SEED)
-        for key in ("X", "DOWN", "A", "A", "A"):
+        for key in ("X", "DOWN", "A", "A", "A", "A"):
             game.press(key, hold=4, settle=40)
         game.wait_for_move()
         return leader, partner, game.read_u16(game.read_u32(DUNGEON_POINTER) + ROUND_OFFSET)
@@ -490,10 +529,15 @@ def check_tap(game: Game) -> None:
     pass_turn(game)
     before = current(game, partner)["position"]
     remove_enemies(game)
-    game.tap(*(DUNGEON_CENTER_X, DUNGEON_CENTER_Y + 2 * TILE_PIXELS), settle=60)
+    # The member may stand beside a wall, so the tap goes two tiles along an open side.
+    delta_x, delta_y = next(
+        (delta_x, delta_y) for delta_x, delta_y in (DIRECTIONS[key] for key in open_steps(game, partner))
+        if game.tile_terrain(before[0] + 2 * delta_x, before[1] + 2 * delta_y) & 3 == TERRAIN_FLOOR
+    )
+    game.tap(DUNGEON_CENTER_X + 2 * TILE_PIXELS * delta_x, DUNGEON_CENTER_Y + 2 * TILE_PIXELS * delta_y, settle=60)
     game.wait_for_move()
     after = current(game, partner)["position"]
-    check("tapping the floor moves the member under control", after == (before[0], before[1] + 1))
+    check("tapping the floor moves the member under control", after == (before[0] + delta_x, before[1] + delta_y))
     check("one step at a time, the first member comes next", leads(game, leader))
     position = current(game, leader)["position"]
     game.run(60)
@@ -533,6 +577,7 @@ def main() -> None:
         check_turns,
         check_facing,
         check_shortcuts,
+        check_set_item,
         check_traps,
         check_start_of_turn,
         check_speed_and_belly,

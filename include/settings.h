@@ -32,6 +32,15 @@ enum ExpAllMode
     EXP_ALL_COUNT,
 };
 
+// Normal is 0, which saves without this setting hold in its place.
+enum TextSpeed
+{
+    TEXT_SPEED_NORMAL,
+    TEXT_SPEED_FAST,
+    TEXT_SPEED_INSTANT,
+    TEXT_SPEED_COUNT,
+};
+
 typedef struct Settings
 {
     uint8_t shinyRate;
@@ -41,6 +50,7 @@ typedef struct Settings
     bool teamControlManual;
     bool persistentParty;
     bool noWindWait;
+    uint8_t textSpeed;
     uint16_t customRates[SHINY_GROUP_COUNT]; // Each is the N in "1 in N"
 } Settings;
 

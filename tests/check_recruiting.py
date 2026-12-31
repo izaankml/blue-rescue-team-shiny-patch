@@ -53,6 +53,10 @@ POKEMON_NAME_OFFSET = 0x36
 JOINED_AT_OFFSET = 4
 THUNDERWAVE_CAVE = 1
 
+# The random numbers that decide what happens in a dungeon, and a start for them that lets an attack hit
+DUNGEON_RANDOM_STATE = 0x021C278C
+SEED_THAT_HITS = 1899
+
 
 def signed(value: int) -> int:
     return value - (1 << 32) if value & (1 << 31) else value
@@ -94,13 +98,15 @@ def new_member(game: Game, species: int) -> int:
 
 
 def defeat(game: Game, wild: int) -> None:
-    """Attacks the Pokémon beside the leader until it is beaten."""
+    """Attacks the Pokémon beside the leader until it is beaten. The leader has to beat it itself, since a
+    Pokémon beaten by an ally never joins."""
     leader = next(member for member in game.team() if member["leads"])
     facing = game.read_u8(leader["info"] + DIRECTION_OFFSET)
     for _ in range(12):
         game.write_u16(info_of(game, wild) + HP_OFFSET, 1)
         game.write_u16(leader["info"] + HP_OFFSET, 30)
         game.write_u8(leader["info"] + DIRECTION_OFFSET, facing)
+        game.write_u32(DUNGEON_RANDOM_STATE, SEED_THAT_HITS)
         game.press("A", hold=4, settle=110)
         if game.read_u16(info_of(game, wild) + HP_OFFSET) == 0 or not game.awaiting_move():
             return
@@ -130,14 +136,17 @@ def give_up(game: Game) -> None:
     """Gives up the run from the quicksave menu and waits for the town."""
     for key in ("X", "UP", "UP", "A", "DOWN", "A", "DOWN", "A"):
         game.press(key, hold=4, settle=40)
-    # The question starts on No.
+    # The question starts on No, once its text is complete.
+    game.run(120)
     for key in ("UP", "A"):
         game.press(key, hold=4, settle=40)
+    frames_in_town = 0
     for _ in range(150):
         game.press("A", hold=4, settle=30)
-        if not game.team():
-            game.run(30)
-    game.run(300)
+        frames_in_town = 0 if game.team() else frames_in_town + 34
+        if frames_in_town >= 900:
+            return
+    raise RuntimeError("the run did not end")
 
 
 def check_rates(game: Game) -> None:

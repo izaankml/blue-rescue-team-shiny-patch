@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 
+#include "full_team.h"
 #include "spare_sprites.h"
 #include "team_sprites.h"
 #include "top_screen_team.h"
@@ -87,6 +88,11 @@ int32_t FindTeamSpriteSlots(int32_t size)
         }
     }
     return -1;
+}
+
+int32_t FindRecruitSpriteSlots(int32_t size)
+{
+    return IsTeamFull() ? 0 : FindTeamSpriteSlots(size);
 }
 
 static uint16_t GetTeamSpriteTile(int32_t slot)

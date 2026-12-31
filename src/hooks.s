@@ -79,10 +79,7 @@ TacticLabelHook:
 MoveShortcutsHook:
     push    {r4, lr}
     mov     r0, r8
-    bl      UpdateAutoPilot
-    cmp     r0, #0
-    moveq   r0, r8
-    bleq    UpdateMoveShortcuts
+    bl      UpdateMoveShortcuts
     pop     {r4, lr}
     cmp     r0, #1
     ldreq   pc, =InputLoopNextFrame
@@ -90,18 +87,6 @@ MoveShortcutsHook:
     ldr     r0, =gRealInputs
     bx      lr
     .pool
-
-@ Replaces "mov r0, r4" where the leader steps on an item. Auto-pilot leaves items on the floor.
-    .global StepOnItemHook
-    .type StepOnItemHook, %function
-StepOnItemHook:
-    push    {r3, lr}
-    bl      IsAutoPilotOn
-    cmp     r0, #0
-    pop     {r3, lr}
-    popne   {r4, r5, r6, r7, r8, pc}
-    mov     r0, r4
-    bx      lr
 
 @ Replaces "mov r0, r5" at the end of spawning a wild Pokémon, which keeps it in r5 and what it was spawned from in r7.
     .global WildSpawnHook
@@ -206,8 +191,37 @@ BattleJoinRoomHook:
     mov     r0, r6
     b       BattleJoinAfterRoomCheck
 
+@ Joining a full team after a battle: replaces the refusal. The recruiter is in sl and the
+@ RecruitInfo in r9. The game keeps the newcomer's place in the team in r4.
+    .global BattleJoinFullTeamHook
+    .type BattleJoinFullTeamHook, %function
+BattleJoinFullTeamHook:
+    mov     r0, sl
+    mov     r1, r9
+    bl      MakeRoomOnTeam
+    cmp     r0, #0
+    blt     BattleJoinRefused
+    mov     r4, r0
+    mov     r0, r6
+    b       BattleJoinAfterRoomCheck
+
+@ Replaces "add r0, r3, r0", which adds the dungeon team's offset in r0 to the roster in r3.
+@ The newcomer's flags are in r1 and the offset of its entry in the team in r2.
+    .global NewMemberEntryHook
+    .type NewMemberEntryHook, %function
+NewMemberEntryHook:
+    push    {r0, r1, r2, lr}
+    add     r1, r0, r2
+    mov     r0, r3
+    bl      GetNewMemberBase
+    mov     r3, r0
+    pop     {r0, r1, r2, lr}
+    add     r0, r3, r0
+    bx      lr
+
 @ Replaces the call that counts a new member, with the member's entry in r7. Letting the
-@ newcomer go takes the path of a member that could not be placed on the floor.
+@ newcomer go takes the path of a member that could not be placed on the floor. One that goes
+@ home is not placed on the floor either.
     .global BattleJoinCommitHook
     .type BattleJoinCommitHook, %function
 BattleJoinCommitHook:
@@ -216,6 +230,9 @@ BattleJoinCommitHook:
     cmp     r0, #0
     beq     BattleJoinCouldNotSpawn
     bl      IncrementAdventureNumJoined
+    bl      IsNewcomerGoingHome
+    cmp     r0, #0
+    bne     BattleJoinAfterSpawn
     b       BattleJoinAfterCount
 
 @ The message for a member that could not be placed on the floor, with its entry in r7.
@@ -352,9 +369,18 @@ RestoreSlotsHook:
     .type RecruitSlotsHook, %function
 RecruitSlotsHook:
     mov     r0, r7
-    bl      FindTeamSpriteSlots
+    bl      FindRecruitSpriteSlots
     mov     r8, r0
     b       RecruitAfterSlotSearch
+
+@ Whether a Pokémon may join a full team: replaces the start of the refusal, and returns from the
+@ game's function. The beaten Pokémon is in r9.
+    .global RecruitFullTeamHook
+    .type RecruitFullTeamHook, %function
+RecruitFullTeamHook:
+    mov     r0, r9
+    bl      MayJoinFullTeam
+    pop     {r4, r5, r6, r7, r8, r9, sl, pc}
 
 @ Whether a Pokémon may join without a battle: the body size is in r4, and the slot goes to r5.
     .global PeacefulSlotsHook
@@ -465,6 +491,48 @@ JirachiWishHook:
     b       JirachiWishEndAfterHook
     .pool
 
+@ Text speed: replaces "ldrh r2, [r1]", the held buttons, where a page of a message waits for a press.
+@ The code around it keeps the message's flags in r0.
+    .equ HELD_BUTTON_B, 2
+    .global HeldButtonsOnPageHook
+    .type HeldButtonsOnPageHook, %function
+HeldButtonsOnPageHook:
+    push    {r0, r1, r3, lr}
+    bl      MayHeldButtonTurnPage
+    cmp     r0, #0
+    pop     {r0, r1, r3, lr}
+    ldrh    r2, [r1]
+    biceq   r2, r2, #HELD_BUTTON_B
+    bx      lr
+
+@ Fight beside me: replaces "add r2, sp, #0" where a Pokémon that acts on its own has chosen the direction
+@ to walk in. The Pokémon is in sl and the direction in r8.
+    .global QuietDirectionHook
+    .type QuietDirectionHook, %function
+QuietDirectionHook:
+    push    {r12, lr}
+    mov     r0, sl
+    mov     r1, r8
+    bl      ChooseQuietDirection
+    mov     r8, r0
+    pop     {r12, lr}
+    add     r2, sp, #0
+    bx      lr
+
+@ The game's functions for exp and for level-up items, entered past the first instruction, which
+@ their hooks replace.
+    .global GrantGainedExpOriginal
+    .type GrantGainedExpOriginal, %function
+GrantGainedExpOriginal:
+    push    {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b       GrantGainedExpAfterEntry
+
+    .global LevelUpTargetOriginal
+    .type LevelUpTargetOriginal, %function
+LevelUpTargetOriginal:
+    push    {r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    b       LevelUpTargetAfterEntry
+
 @ Item colors: replaces the first instruction of GetGlyph(code), so the colored TM glyphs come first.
     .global GetGlyphHook
     .type GetGlyphHook, %function
@@ -519,6 +587,49 @@ ResetCuesHook:
     push    {lr}
     bl      ForgetHeldCues
     b       ResetCuesAfterEntry
+
+@ The sell list keeps the slot of the item it draws in r8.
+    .global GetPriceBesideMarkedHook
+    .type GetPriceBesideMarkedHook, %function
+GetPriceBesideMarkedHook:
+    mov     r1, r8
+    b       GetPriceBesideMarked
+
+@ The step of the town item list's menu that feeds a Gummi to the menu's Pokémon, as a function.
+    .global EatGummiOriginal
+    .type EatGummiOriginal, %function
+EatGummiOriginal:
+    push    {r4, lr}
+    sub     sp, sp, #8
+    b       EatGummiAfterMenu
+
+@ Where the item menu leaves with the chosen action in r0. The leader's info is in r9.
+    .equ ACTION_GIVE_ITEM, 54
+    .global ItemMenuActionHook
+    .type ItemMenuActionHook, %function
+ItemMenuActionHook:
+    cmp     r0, #ACTION_GIVE_ITEM
+    beq     ItemMenuAskWhoReceives
+    mov     r0, r9
+    bl      AskWhoConsumesItem
+    cmp     r0, #0
+    beq     ItemMenuAgain
+    b       ItemMenuLeave
+
+@ Replaces "ldrb r0, [r4, #7]" where the item menu lists what to do with a member's held item.
+@ The holder's info is in r4, the item in r9, and r6 is set if the holder can't act. Ginseng does
+@ nothing for an ally, so it is grayed out as the TMs are, through r5.
+    .equ ITEM_GINSENG, 73
+    .global HeldItemChoicesHook
+    .type HeldItemChoicesHook, %function
+HeldItemChoicesHook:
+    ldrb    r0, [r9, #2]
+    cmp     r0, #ITEM_GINSENG
+    moveq   r5, #1
+    mov     r0, r4
+    mov     r1, r9
+    mov     r2, r6
+    b       AddHeldItemChoices
 
 @ Replaces "mov r6, r1" where a species' level-up data is looked up, which keeps the species in r6.
 @ Munchlax uses Wailmer's data, as its own is a placeholder. Changes only r6 and the flags.

@@ -23,7 +23,7 @@ from game import (
 STATE = PROJECT / "build" / "check_shinies.dst"
 SHOTS = PROJECT / "build" / "shots"
 
-SHINY_RATE, RECRUIT_NON_SHINY, CUSTOM_RATES = 0, 2, 7
+SHINY_RATE, RECRUIT_NON_SHINY, CUSTOM_RATES = 0, 2, 8
 PURIST, BALANCED, PARENT, CUSTOM = range(4)
 PIDGEY, EKANS, DIGLETT, MAGNEMITE, ZAPDOS, MEWTWO, SKARMORY = 16, 23, 50, 81, 145, 150, 252
 CELEBI, LATIOS, KYOGRE, JIRACHI, DEOXYS, DEOXYS_ATTACK = 276, 409, 410, 413, 414, 417
@@ -426,10 +426,13 @@ def reach_next_floor(game: Game) -> None:
     floor = game.read_u8(dungeon + FLOOR_OFFSET)
     for _ in range(150):
         remove_enemies(game)
-        key = game.step_toward_stairs()
-        if key is None:
-            raise RuntimeError("no route to the stairs")
-        game.press(key, hold=4, settle=24)
+        if game.leader_is_on_stairs():
+            game.take_stairs_from_menu()
+        else:
+            key = game.step_toward_stairs()
+            if key is None:
+                raise RuntimeError("no route to the stairs")
+            game.press(key, hold=4, settle=24)
         for _ in range(60):
             if game.team() and game.awaiting_move():
                 break

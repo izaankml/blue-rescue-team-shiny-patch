@@ -12,6 +12,9 @@
 #define COLUMN_1 124
 #define COLUMN_2 154
 #define COLUMN_3 184
+#define TEXT_SPEED_COLUMN_1 107
+#define TEXT_SPEED_COLUMN_2 147
+#define TEXT_SPEED_COLUMN_3 COLUMN_3
 
 #define RATE_DIGITS 4
 #define RATE_RIGHT_X 200
@@ -37,6 +40,7 @@ enum SettingsRow
     ROW_TEAM_CONTROL,
     ROW_PERSISTENT_PARTY,
     ROW_NO_WIND_WAIT,
+    ROW_TEXT_SPEED,
     ROW_COUNT,
 };
 
@@ -50,7 +54,7 @@ enum SettingsRow
 #define INFO_WINDOW_WIDTH 26
 #define INFO_WINDOW_HEIGHT 17
 #define INFO_FIRST_LINE_Y 17
-#define INFO_ITEM_HEIGHT 29
+#define INFO_ITEM_HEIGHT 44
 
 _Static_assert(INFO_WINDOW_WIDTH * INFO_WINDOW_HEIGHT <= MAX_WINDOW_TILES, "The info page has to fit in the windows' tiles");
 _Static_assert(MENU_WINDOW_Y + INFO_WINDOW_HEIGHT + 1 <= CLEARED_WINDOW_ROWS, "The info page's frame has to be cleared");
@@ -146,7 +150,7 @@ static const SettingsRowInfo sRows[ROW_COUNT] = {
         .help = "Whether your team stays together at\nthe end of the day.",
         .choices = {{"On", COLUMN_1}, {"Off", COLUMN_2}},
         .choiceHelp = {
-            "On: your first two allies stay until\nyou send them home.",
+            "On: your allies stay until you send\nthem home.",
             "Off: your allies go home each day.",
         },
         SWITCH(persistentParty),
@@ -160,6 +164,18 @@ static const SettingsRowInfo sRows[ROW_COUNT] = {
             "Off: A+B always passes a turn.",
         },
         SWITCH(noWindWait),
+    },
+    [ROW_TEXT_SPEED] = {
+        .label = "Text speed",
+        .help = "How fast messages appear. Scenes\nthat run by themselves keep their\nspeed.",
+        .choices = {{"Normal", TEXT_SPEED_COLUMN_1}, {"Fast", TEXT_SPEED_COLUMN_2}, {"Instant", TEXT_SPEED_COLUMN_3}},
+        .choiceHelp = {
+            "Normal: the original speed.",
+            "Fast: twice the original speed.",
+            "Instant: a whole page at once.",
+        },
+        .value = &gSettings.textSpeed,
+        .choiceCount = TEXT_SPEED_COUNT,
     },
 };
 
@@ -190,6 +206,9 @@ static const TapZone sTapZones[] = {
     TAP_CHOICE(ROW_PERSISTENT_PARTY, 1, COLUMN_2, 28),
     TAP_CHOICE(ROW_NO_WIND_WAIT, 0, COLUMN_1, 28),
     TAP_CHOICE(ROW_NO_WIND_WAIT, 1, COLUMN_2, 28),
+    TAP_CHOICE(ROW_TEXT_SPEED, 0, TEXT_SPEED_COLUMN_1, 32),
+    TAP_CHOICE(ROW_TEXT_SPEED, 1, TEXT_SPEED_COLUMN_2, 28),
+    TAP_CHOICE(ROW_TEXT_SPEED, 2, TEXT_SPEED_COLUMN_3, 34),
     TAP_CHOICE(ENTRY_INFO, 0, ROW_TEXT_X, 100),
     {0},
 };
@@ -200,11 +219,9 @@ static const WindowHeader sInfoHeader = {.count = 1, .width = 9};
 
 static const char *const sNewButtons[] = {
     ICON_START " or~2c with GBA controls~2c " ICON_L "+" ICON_START "\n"
-    "In a dungeon: manual or auto control.",
+    "In a dungeon: switch team control\nbetween auto and manual.",
     ICON_L "+" ICON_A ICON_B ICON_X ICON_Y "\n"
-    "In a dungeon: use a move.",
-    ICON_R "+" ICON_A "\n"
-    "In a dungeon: auto-pilot. " ICON_B " stops it.",
+    "In a dungeon: use a move. Holding " ICON_L "\nshows your moves.",
     ICON_A "+" ICON_B "+" ICON_START "+" ICON_SELECT "\n"
     "Restart the game without saving.",
 };

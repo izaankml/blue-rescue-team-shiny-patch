@@ -3,7 +3,8 @@
 from checks import check, finish
 from game import PATCHED_ROM, PROJECT, WRITE_SAVE_CODE, Game, patch_symbols
 
-CHANGED = (3, 2, 0, 0, 1, 0, 1, 100, 8192, 1)
+CHANGED = (3, 2, 0, 0, 1, 0, 1, 2, 100, 8192, 1)
+FIRST_CUSTOM_RATE = 8
 RESET_KEYS = ("A", "B", "START", "SELECT")
 # Writing both copies of the save takes about 290 frames.
 SAVE_FRAMES = 290
@@ -44,7 +45,7 @@ class ResetChecks:
         check("holding the buttons for two seconds in a dungeon restarts once", len(self.restart_frames) == 1)
 
     def check_released_while_saving(self) -> None:
-        values = (*CHANGED[:7], 201, *CHANGED[8:])
+        values = (*CHANGED[:FIRST_CUSTOM_RATE], 201, *CHANGED[FIRST_CUSTOM_RATE + 1:])
         self.start_saving(values)
         self.game.run(10)
         self.game.press(*RESET_KEYS, hold=60, settle=SAVE_FRAMES)
@@ -54,7 +55,7 @@ class ResetChecks:
         check("that save is intact", self.game.load_save() and self.game.settings() == values)
 
     def check_held_through_save(self) -> None:
-        values = (*CHANGED[:7], 202, *CHANGED[8:])
+        values = (*CHANGED[:FIRST_CUSTOM_RATE], 202, *CHANGED[FIRST_CUSTOM_RATE + 1:])
         self.start_saving(values)
         save_start = self.save_frames[0]
         self.game.run(10)

@@ -64,7 +64,7 @@ typedef struct WindowTemplate
     int16_t width;
     int16_t height;
     int16_t totalHeight;
-    int16_t unk12;
+    int16_t hiddenRows; // Above the first visible one, for a window that scrolls
     const WindowHeader *header;
 } WindowTemplate;
 

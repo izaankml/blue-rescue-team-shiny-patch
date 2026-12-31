@@ -34,6 +34,46 @@ kind = "call"
 target = "WriteCardBackupSafely"
 
 [[hook]]
+purpose = "Intro: watch for B on every frame of a title demo (ldr r0, [r0])"
+module = "arm9"
+address = 0x0206C940
+expect = 0xE5900000
+kind = "call"
+target = "WatchIntroSkip"
+
+[[hook]]
+purpose = "Intro: B also skips the demos that ignore the buttons (ldrb r0, [r0])"
+module = "arm9"
+address = 0x0206C9B0
+expect = 0xE5D00000
+kind = "call"
+target = "IsDemoSkipBlocked"
+
+[[hook]]
+purpose = "Intro: the buttons that can end a demo (ldr r0, =gRealInputs)"
+module = "arm9"
+address = 0x0206C9C8
+expect = 0xE59F04E0
+kind = "call"
+target = "GetDemoInputs"
+
+[[hook]]
+purpose = "Intro: the opening does not play once B was pressed"
+module = "arm9"
+address = 0x0200E194
+expect = 0xEBFFFA4D
+kind = "call"
+target = "PlayDemoUnlessSkipped"
+
+[[hook]]
+purpose = "Intro: nor does the demo after it"
+module = "arm9"
+address = 0x0200E1B0
+expect = 0xEBFFFA46
+kind = "call"
+target = "PlayDemoUnlessSkipped"
+
+[[hook]]
 purpose = "Dungeon speed is Fast by default (strb r3 in place of strb r2)"
 module = "arm9"
 address = 0x020652C0
@@ -56,6 +96,14 @@ address = 0x021499FC
 expect = 0xEBFC47A3
 kind = "call"
 target = "EndDayWithFirstLeader"
+
+[[hook]]
+purpose = "Before a dungeon: only the hero and the partner set off as fugitives"
+module = "arm9"
+address = 0x0200D898
+expect = 0xEBFFFD1F
+kind = "call"
+target = "SetUpDungeonForTeam"
 
 [[hook]]
 purpose = "Waiting with A and B held"
@@ -274,68 +322,12 @@ kind = "call"
 target = "FinishTeamPanels"
 
 [[hook]]
-purpose = "Auto-pilot and move shortcuts, before the input loop reads any other button"
+purpose = "Move shortcuts, before the input loop reads any other button"
 module = "overlay1"
 address = 0x0216F1CC
 expect = 0xE59F0BDC
 kind = "call"
 target = "MoveShortcutsHook"
-
-[[hook]]
-purpose = "Auto-pilot: choose each step anew in place of carrying on a dash"
-module = "overlay1"
-address = 0x0216F038
-expect = 0xEBFFFC79
-kind = "call"
-target = "KeepsDashing"
-
-[[hook]]
-purpose = "Auto-pilot: take the stairs without asking"
-module = "overlay1"
-address = 0x0216EE74
-expect = 0xEB002402
-kind = "call"
-target = "AskOrTakeStairs"
-
-[[hook]]
-purpose = "Auto-pilot: know when a question is open"
-module = "overlay1"
-address = 0x0215C7FC
-expect = 0xEBFB03AE
-kind = "call"
-target = "UpdateDungeonDialogue"
-
-[[hook]]
-purpose = "Auto-pilot: know when an event message is open"
-module = "overlay1"
-address = 0x0215C94C
-expect = 0xEBFB035A
-kind = "call"
-target = "UpdateDungeonDialogue"
-
-[[hook]]
-purpose = "Auto-pilot: know when a scene's dialogue is open"
-module = "overlay1"
-address = 0x0215CC90
-expect = 0xEBFB0289
-kind = "call"
-target = "UpdateDungeonDialogue"
-
-[[hook]]
-purpose = "Auto-pilot: know when a message is open"
-module = "overlay1"
-address = 0x0215CEA8
-expect = 0xEBFB0203
-kind = "call"
-target = "UpdateDungeonDialogue"
-
-[[hook]]
-purpose = "Auto-pilot: leave items on the floor"
-module = "overlay1"
-address = 0x0216DF00
-expect = 0xE1A00004
-kind = "call"
-target = "StepOnItemHook"
 
 [[hook]]
 purpose = "Message log: hold B in place of L"
@@ -464,6 +456,14 @@ address = 0x02058934
 expect = 0xEBFFFEFD
 kind = "call"
 target = "ShowStarterPortraitIfAny"
+
+[[hook]]
+purpose = "New game: ask whether to keep the hero that the quiz chose"
+module = "arm9"
+address = 0x02058D74
+expect = 0xEBFFFED6
+kind = "call"
+target = "AwaitHeroConfirmation"
 
 [[hook]]
 purpose = "New game: after a hero picked from the list, list every Pokémon as a partner"
@@ -849,6 +849,30 @@ address = 0x02186C70
 expect = 0xE1A00006
 kind = "branch"
 target = "BattleJoinRoomHook"
+
+[[hook]]
+purpose = "Full team: a beaten Pokémon may still ask to join"
+module = "overlay1"
+address = 0x0218746C
+expect = 0xE1A0000A
+kind = "branch"
+target = "RecruitFullTeamHook"
+
+[[hook]]
+purpose = "Full team: choose who goes home for a Pokémon that joins after a battle"
+module = "overlay1"
+address = 0x02186C58
+expect = 0xE59F12F0
+kind = "branch"
+target = "BattleJoinFullTeamHook"
+
+[[hook]]
+purpose = "Full team: a newcomer that goes home gets an entry outside the team"
+module = "overlay1"
+address = 0x02186CB4
+expect = 0xE0830000
+kind = "call"
+target = "NewMemberEntryHook"
 
 [[hook]]
 purpose = "Permanent recruits: a Pokémon that joins after a battle is written to the roster"
@@ -1291,6 +1315,62 @@ kind = "call"
 target = "LoadDungeonPaletteFileWithItemPalette"
 
 [[hook]]
+purpose = "Text speed: set as a message box opens"
+module = "arm9"
+address = 0x0201D95C
+expect = 0xEBFFA5F3
+kind = "call"
+target = "ForgetPressesAndSetTextSpeed"
+
+[[hook]]
+purpose = "Text speed: pages that would turn by themselves wait at the faster speeds (ldrh r0, [r0])"
+module = "arm9"
+address = 0x0201D2D8
+expect = 0xE1D000B0
+kind = "call"
+target = "GetMessageWaitFlags"
+
+[[hook]]
+purpose = "Text speed: when a held B turns the page (ldrh r2, [r1])"
+module = "arm9"
+address = 0x0201D334
+expect = 0xE1D120B0
+kind = "call"
+target = "HeldButtonsOnPageHook"
+
+[[hook]]
+purpose = "Messages about exp and levels each need a new press"
+module = "overlay1"
+address = 0x0218B150
+expect = 0xE92D4FF0
+kind = "branch"
+target = "GrantGainedExpWithPresses"
+
+[[hook]]
+purpose = "Messages about levels from items each need a new press"
+module = "overlay1"
+address = 0x0218AF40
+expect = 0xE92D4FF0
+kind = "branch"
+target = "LevelUpTargetWithPresses"
+
+[[hook]]
+purpose = "A new tactic from exp waits for a press"
+module = "overlay1"
+address = 0x0218B4BC
+expect = 0xEBFF4820
+kind = "call"
+target = "ShowNewTactic"
+
+[[hook]]
+purpose = "A new tactic from a level-up item waits for a press"
+module = "overlay1"
+address = 0x0218B0E8
+expect = 0xEBFF4915
+kind = "call"
+target = "ShowNewTactic"
+
+[[hook]]
 purpose = "Item colors: a floor's sprite palettes include the 14th"
 module = "overlay1"
 address = 0x02143A6C
@@ -1329,3 +1409,179 @@ address = 0x021A4F64
 expect = 0xE35500D0
 kind = "word"
 value = 0xE35500E0
+
+[[hook]]
+purpose = "Ally items: eating asks who eats the item"
+module = "overlay1"
+address = 0x02172AF8
+expect = 0xE3500036
+kind = "branch"
+target = "ItemMenuActionHook"
+
+[[hook]]
+purpose = "Ally items: a held item can be put down"
+module = "overlay1"
+address = 0x02171AE8
+expect = 0xE5D40007
+kind = "call"
+target = "HeldItemChoicesHook"
+
+[[hook]]
+purpose = "Ally items: an ally eats the leader's item"
+module = "overlay1"
+address = 0x0218C01C
+expect = 0xEBFFBD04
+kind = "call"
+target = "ConsumeItem"
+
+[[hook]]
+purpose = "Ally items: a held item lands where its holder stands"
+module = "overlay1"
+address = 0x0218C0C8
+expect = 0xEBFFBE24
+kind = "call"
+target = "PlaceItem"
+
+[[hook]]
+purpose = "Job warnings: stepping on the stairs of a floor with an unfinished job"
+module = "overlay1"
+address = 0x0216EE74
+expect = 0xEB002402
+kind = "call"
+target = "ShowStairsMenuWithWarning"
+
+[[hook]]
+purpose = "Job warnings: the stairs chosen from the menu"
+module = "overlay1"
+address = 0x02171354
+expect = 0xEB001ACA
+kind = "call"
+target = "ShowStairsMenuWithWarning"
+
+[[hook]]
+purpose = "Job warnings: leaving after a rescue or a delivery"
+module = "overlay1"
+address = 0x021A3988
+expect = 0xEBFEE3AA
+kind = "call"
+target = "AskToLeaveAfterJob"
+
+[[hook]]
+purpose = "Job warnings: leaving after an escort"
+module = "overlay1"
+address = 0x021A36F4
+expect = 0xEBFEE44F
+kind = "call"
+target = "AskToLeaveAfterJob"
+
+[[hook]]
+purpose = "Fight beside me: foes near the leader come first"
+module = "overlay1"
+address = 0x02198094
+expect = 0xEBFFFE61
+kind = "call"
+target = "ChooseTargetNearLeader"
+
+[[hook]]
+purpose = "Fight beside me: walk around foes that are asleep"
+module = "overlay1"
+address = 0x02197758
+expect = 0xE28D2000
+kind = "call"
+target = "QuietDirectionHook"
+
+[[hook]]
+purpose = "Fight beside me: no turn that would wake a foe"
+module = "overlay1"
+address = 0x02197930
+expect = 0xEBFFC2DF
+kind = "call"
+target = "CanTurnQuietly"
+
+[[hook]]
+purpose = "Fight beside me: no attack on a foe that cannot act"
+module = "overlay1"
+address = 0x021986C8
+expect = 0xEBFFBE60
+kind = "call"
+target = "GetTreatmentForAttack"
+
+[[hook]]
+purpose = "Fight beside me: no move at one foe that cannot act"
+module = "overlay1"
+address = 0x02198BFC
+expect = 0xEBFFFF30
+kind = "call"
+target = "IsMoveTargetEligible"
+
+[[hook]]
+purpose = "Fight beside me: no move at a line of foes that cannot act"
+module = "overlay1"
+address = 0x02199170
+expect = 0xEBFFFDD3
+kind = "call"
+target = "IsMoveTargetEligible"
+
+[[hook]]
+purpose = "Fight beside me: no straight throw at a foe that cannot act"
+module = "overlay1"
+address = 0x0218CC50
+expect = 0xEBFFECFE
+kind = "call"
+target = "GetTreatmentForThrow"
+
+[[hook]]
+purpose = "Fight beside me: no arc throw at a foe that cannot act"
+module = "overlay1"
+address = 0x0218CAF4
+expect = 0xEBFFED55
+kind = "call"
+target = "GetTreatmentForThrow"
+
+[[hook]]
+purpose = "Fight beside me: tactic 4 is known from level 1 in place of 999"
+module = "arm9"
+address = 0x020C3488
+expect = 0x03E703E7
+kind = "word"
+value = 0x03E70001
+
+[[hook]]
+purpose = "Fight beside me: the tactic's name"
+module = "arm9"
+address = 0x020C7510
+expect = 0x020C4C2C
+kind = "word"
+value = "gFightBesideMeName"
+
+[[hook]]
+purpose = "Fight beside me: the tactic's description"
+module = "arm9"
+address = 0x020C9458
+expect = 0x020C8618
+kind = "word"
+value = "gFightBesideMeDescription"
+
+[[hook]]
+purpose = "Menus: room for the dividers between IQ skills"
+module = "arm9"
+address = 0x0201AF70
+expect = 0xE92D4010
+kind = "branch"
+target = "GetSpacedMenuEntryY"
+
+[[hook]]
+purpose = "Dungeon summary: Up and Down go to the next member"
+module = "overlay1"
+address = 0x02170D90
+expect = 0xEB000B57
+kind = "call"
+target = "ShowTeamMemberSummary"
+
+[[hook]]
+purpose = "Dungeon IQ skills: in groups, with pages"
+module = "overlay1"
+address = 0x02170E14
+expect = 0xEB000B36
+kind = "call"
+target = "ShowTeamMemberIQ"

@@ -10,6 +10,7 @@
     .teamControlManual = false, \
     .persistentParty = true, \
     .noWindWait = false, \
+    .textSpeed = TEXT_SPEED_FAST, \
     .customRates = {1024, 128, 32}, \
 }
 
@@ -35,6 +36,9 @@ void RepairSettings(void)
     }
     if (gSettings.expAllMode >= EXP_ALL_COUNT) {
         gSettings.expAllMode = sDefaultSettings.expAllMode;
+    }
+    if (gSettings.textSpeed >= TEXT_SPEED_COUNT) {
+        gSettings.textSpeed = sDefaultSettings.textSpeed;
     }
     for (int32_t group = 0; group < SHINY_GROUP_COUNT; group++) {
         uint16_t rate = gSettings.customRates[group];

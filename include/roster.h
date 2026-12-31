@@ -31,6 +31,9 @@ enum PokemonFlag
 #define JOINED_AT_PARTNER 65
 #define JOINED_AT_HOWLING_FOREST 68
 #define JOINED_AT_POKEMON_SQUARE 69
+// Join places that mark a Pokémon that is only along for a job
+#define JOINED_AT_CLIENT 71
+#define JOINED_AT_GUEST 74
 
 // A team member outside dungeons, or a Pokémon in a Friend Area
 typedef struct Pokemon

@@ -7,9 +7,9 @@ from collections.abc import Callable
 from PIL import Image, ImageChops
 
 import check_shinies
+from check_recruiting import defeat, finish_join
 from check_shinies import (
     CAN_CHANGE_LEADER_OFFSET,
-    DIRECTION_OFFSET,
     FLOOR_OFFSET,
     HP_OFFSET,
     PURIST,
@@ -67,6 +67,8 @@ SCENES_OUT_OF_STEP = ("floor change", "weather")
 # The random numbers for what is only seen, such as where an animation starts. Dungeons have their own for play.
 RANDOM_STATE = 0x020E9FC0
 RANDOM_SEED = 1
+# r0 has one of these numbers here, which gives a floor tile one of its pictures.
+TILE_PICTURE_CHOSEN = 0x02152178
 
 
 def set_team_species(game: Game, species: tuple[int, ...]) -> None:
@@ -209,15 +211,22 @@ def record_team(game: Game, species: tuple[int, ...], in_spare_memory: bool) -> 
         for slot in range(TEAM_SLOT_COUNT):
             game.write_u8(TEAM_SLOTS + slot, 1)
 
+    def choose_first_picture(_address: int, _size: int) -> None:
+        memory.register_arm9.r0 = 0
+
+    memory = game.emulator.memory
     search = patch_symbols()["FindTeamSpriteSlots"]
     if in_spare_memory:
-        game.emulator.memory.register_exec(search, take_team_slots)
+        memory.register_exec(search, take_team_slots)
+    # The screen's interrupts draw random numbers too, so the same floor can get different pictures.
+    memory.register_exec(TILE_PICTURE_CHOSEN, choose_first_picture)
     recording = Recording(game)
     try:
         play_scenes(game, recording)
     finally:
         recording.stop()
-        game.emulator.memory.register_exec(search, None)
+        memory.register_exec(search, None)
+        memory.register_exec(TILE_PICTURE_CHOSEN, None)
     return recording, team_tiles(game)
 
 
@@ -309,20 +318,9 @@ def check_boss_room(game: Game) -> None:
 
 
 def defeat_and_recruit(game: Game, wild: int) -> None:
-    leader = next(member for member in game.team() if member["leads"])
-    facing = game.read_u8(leader["info"] + DIRECTION_OFFSET)
-    for _ in range(12):
-        game.write_u16(info_of(game, wild) + HP_OFFSET, 1)
-        game.write_u16(leader["info"] + HP_OFFSET, 30)
-        game.write_u8(leader["info"] + DIRECTION_OFFSET, facing)
-        game.press("A", hold=4, settle=110)
-        if game.read_u16(info_of(game, wild) + HP_OFFSET) == 0 or not game.awaiting_move():
-            break
-    for step in range(60):
-        if len(game.team()) == 3 and game.awaiting_move():
-            return
-        game.advance_story(step)
-    raise RuntimeError("the Pokémon never joined")
+    defeat(game, wild)
+    if not finish_join(game, 3):
+        raise RuntimeError("the Pokémon never joined")
 
 
 def check_join_and_faint(game: Game) -> None:
